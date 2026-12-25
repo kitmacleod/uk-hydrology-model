@@ -42,7 +42,7 @@ Checked against the downloaded daily files on 25 December 2026.
 | HadUK-Grid rain and temperature, Hydro-PE | Complete for the whole record |
 | `hydrometry_attributes.csv` | Rows for gauges 27038 and 42010 have unquoted commas in the last column, which breaks a normal CSV read |
 
-The daily files and attributes are about 0.7 GB. The hourly files take the full dataset to 11.4 GB and are not needed here.
+The daily files and attributes are about 0.8 GB. The hourly files take the full dataset to 11.4 GB and are not needed here.
 
 ## Review focus
 
