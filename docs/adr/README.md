@@ -1,0 +1,17 @@
+# Architecture decision records
+
+One file per decision that would be costly to reverse. Copy the shape of an existing record.
+
+- **Status** is Proposed, Accepted, or Superseded by a later record.
+- Accepted records are not rewritten. A changed decision gets a new record that links back.
+- "Accepted" means the project owner made or confirmed the choice. Everything else stays Proposed.
+
+| No. | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-use-adrs.md) | Record key decisions as ADRs | Accepted |
+| [0002](0002-gauged-catchments-first.md) | Start with gauged catchments | Accepted |
+| [0003](0003-host-on-aws-london.md) | Host on AWS, in London | Accepted |
+| [0004](0004-lowest-cost-proof-of-concept.md) | Keep the proof of concept as cheap as possible | Accepted (requirement); design proposed |
+| [0005](0005-four-model-ensemble.md) | Use a four-model ensemble | Proposed |
+| [0006](0006-languages-and-own-conceptual-models.md) | Python, JAX, PyTorch and Julia; write our own conceptual models | Proposed |
+| [0007](0007-evaluation-protocol.md) | Daily benchmark first, with fixed test periods | Proposed |
