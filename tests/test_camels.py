@@ -97,3 +97,7 @@ def test_damaged_local_file_is_replaced(tmp_path):
     camels.download(tmp_path, fetch=lambda u: listing(files)
                     if u.endswith(".zip") else b"12345")
     assert (tmp_path / "a/x.csv").read_bytes() == b"12345"
+
+
+def test_gauge_ids_are_listed(root):
+    assert camels.gauge_ids(root) == ["1001", "101001", "27038"]

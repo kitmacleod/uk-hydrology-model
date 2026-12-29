@@ -39,7 +39,7 @@ def batch_kge(obs, sim, seen):
     return 1 - jnp.sqrt((r - 1) ** 2 + (ss / so - 1) ** 2 + (ms / mo - 1) ** 2 + 1e-12)
 
 
-def _loss(raw, p, pet, t, obs, seen):
+def flow_loss(raw, p, pet, t, obs, seen):
     """Average of 1 - KGE on flow and on the square root of flow, per catchment and start."""
     sim, _ = hbv.simulate(hbv.to_params(raw), p, pet, t)
     sim = sim[-obs.shape[0]:]
@@ -54,12 +54,12 @@ def _optimise(raw, p, pet, t, obs, seen, steps):
     def update(carry, _):
         raw, state = carry
         # Starts do not interact, so one gradient of the sum serves them all.
-        grads = jax.grad(lambda x: _loss(x, p, pet, t, obs, seen).sum())(raw)
+        grads = jax.grad(lambda x: flow_loss(x, p, pet, t, obs, seen).sum())(raw)
         change, state = tx.update(grads, state)
         return (optax.apply_updates(raw, change), state), None
 
     (raw, _), _ = jax.lax.scan(update, (raw, tx.init(raw)), None, length=steps)
-    return raw, _loss(raw, p, pet, t, obs, seen)
+    return raw, flow_loss(raw, p, pet, t, obs, seen)
 
 
 def fit(p, pet, t, obs, warmup: int, seed: int, starts: int = 16, steps: int = 300):
@@ -78,8 +78,27 @@ def fit(p, pet, t, obs, warmup: int, seed: int, starts: int = 16, steps: int = 3
     return hbv.to_params(raw), loss
 
 
-def _coverage(df: pd.DataFrame, period: str) -> float:
+def coverage(df: pd.DataFrame, period: str) -> float:
     return float(select(df, period)[FLOW].notna().mean())
+
+
+def load(root: Path, gauge_ids: list[str]):
+    """Tables by gauge, dates, [rain, evaporation, temperature] and flow as (day, catchment).
+
+    Nothing after the test period is ever read into a calibration.
+    """
+    data = {g: camels.load_daily(root, g).loc[:LAST_DAY] for g in gauge_ids}
+    for g, df in data.items():
+        if df[INPUTS].isna().any(axis=None):
+            raise ValueError(f"gauge {g}: weather inputs have gaps")
+    stack = lambda col: np.stack([data[g][col].to_numpy() for g in gauge_ids], 1)
+    return data, data[gauge_ids[0]].index, [stack(c) for c in INPUTS], stack(FLOW)
+
+
+def fit_window(dates: pd.DatetimeIndex) -> tuple[np.ndarray, int]:
+    """Days to simulate when fitting, and how many of them are run-in."""
+    span = np.asarray((dates >= FIT_START) & (dates <= PERIODS["train"][1]))
+    return span, int((dates[span] < PERIODS["train"][0]).sum())
 
 
 def at_limit(params: dict) -> list[str]:
@@ -101,20 +120,11 @@ def calibrate(gauge_ids: list[str], seed: int, root: Path, starts: int = 16,
     The start with the best validation KGE is kept. Where validation flow covers less than
     80% of days the training loss decides instead, and `chosen_on` says so.
     """
-    # Nothing after the test period is ever loaded into the calibration.
-    data = {g: camels.load_daily(root, g).loc[:LAST_DAY] for g in gauge_ids}
+    data, dates, weather, obs = load(root, gauge_ids)
     for g, df in data.items():
-        if df[INPUTS].isna().any(axis=None):
-            raise ValueError(f"gauge {g}: weather inputs have gaps")
-        if _coverage(df, "train") < MIN_COVERAGE:
+        if coverage(df, "train") < MIN_COVERAGE:
             raise ValueError(f"gauge {g}: too little flow in the training period")
-    dates = data[gauge_ids[0]].index
-    stack = lambda col: np.stack([data[g][col].to_numpy() for g in gauge_ids], 1)
-    weather = [stack(c) for c in INPUTS]
-    obs = stack(FLOW)
-
-    span = (dates >= FIT_START) & (dates <= PERIODS["train"][1])
-    warmup = int((dates[span] < PERIODS["train"][0]).sum())
+    span, warmup = fit_window(dates)
     params, loss = fit(*(x[span] for x in weather), obs[span], warmup, seed, starts, steps)
 
     p, pet, t = (jnp.asarray(x, jnp.float32)[:, :, None] for x in weather)
@@ -122,7 +132,7 @@ def calibrate(gauge_ids: list[str], seed: int, root: Path, starts: int = 16,
     loss = np.asarray(loss)
     rows, kept = [], []
     for i, g in enumerate(gauge_ids):
-        if _coverage(data[g], "validation") >= MIN_COVERAGE:
+        if coverage(data[g], "validation") >= MIN_COVERAGE:
             chosen_on = "validation"
             flow = select(data[g], "validation")[FLOW]
             score = [metrics.kge(flow, pd.Series(sims[:, i, j], dates)) for j in range(starts)]
@@ -149,11 +159,21 @@ def score(sims: xr.Dataset, root: Path, periods=("train", "validation", "test"))
         df = camels.load_daily(root, g)
         sim = sims.q_sim.sel(gauge_id=g).to_series()
         for period in periods:
-            enough = _coverage(df, period) >= MIN_COVERAGE
+            enough = coverage(df, period) >= MIN_COVERAGE
             obs = select(df, period)[FLOW]
             rows.append({"gauge_id": g, "period": period} | {
                 k: f(obs, sim) if enough else np.nan for k, f in SCORES.items()})
     return pd.DataFrame(rows).set_index(["gauge_id", "period"])
+
+
+def git_commit() -> str:
+    return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+def trainable(root: Path) -> list[str]:
+    """Catchments with enough training flow to be fitted."""
+    return [g for g in camels.gauge_ids(root)
+            if coverage(camels.load_daily(root, g), "train") >= MIN_COVERAGE]
 
 
 def main() -> None:
@@ -165,9 +185,7 @@ def main() -> None:
     ap.add_argument("--part", default="0/1", help="i/n: fit only every n-th batch, from the i-th")
     args = ap.parse_args()
     i, n = map(int, args.part.split("/"))
-    ids = sorted(f.name.split("_timeseries_")[1].split("_")[0]
-                 for f in (args.root / camels.DAILY).glob("*_daily_timeseries_*.csv"))
-    ids = [g for g in ids if _coverage(camels.load_daily(args.root, g), "train") >= MIN_COVERAGE]
+    ids = trainable(args.root)
     batches = [ids[k:k + args.batch] for k in range(0, len(ids), args.batch)]
     done = []
     for k in range(i, len(batches), n):
@@ -175,8 +193,7 @@ def main() -> None:
         print(f"batch {k + 1} of {len(batches)} done", flush=True)
     table = pd.concat([t for t, _ in done])
     sims = xr.concat([s for _, s in done], "gauge_id")
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    sims.attrs = {"model": "hbv_local", "split": "local", "git_commit": commit}
+    sims.attrs = {"model": "hbv_local", "split": "local", "git_commit": git_commit()}
     args.out.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.out / "hbv_local_parameters.csv", float_format="%.6g")
     sims.to_netcdf(args.out / "hbv_local.nc")
