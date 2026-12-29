@@ -1,0 +1,39 @@
+name: check archive
+# Signs in to AWS with a short-lived token (no stored keys) and reports what the
+# MOGREPS-UK archive holds. Reads only. The AWS role trusts the main branch alone.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/check-archive.yml]
+permissions:
+  id-token: write
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BUCKET: uk-hydrology-databucket-2xbx8bexvkxs
+    steps:
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::390721918563:role/uk-hydrology-GitHubRole-diGaEUpczl2r
+          aws-region: eu-west-2
+      - name: List the archive
+        run: |
+          set -euo pipefail
+          aws s3api list-objects-v2 --bucket "$BUCKET" --prefix raw/mogreps-uk/ \
+            --query 'Contents[].[Key,Size,LastModified]' --output text > objects.txt
+          # A complete run is 252 files: 126 hours, each with rain and snow.
+          awk -F'\t' 'NF == 3 {
+              split($1, k, "/"); run = k[4] "-" k[5] "-" k[6] " " k[7]
+              files[run]++; bytes[run] += $2; total += $2; n++
+              if ($3 > last) last = $3
+            }
+            END {
+              if (!n) { print "Signed in. The archive is empty so far."; exit }
+              printf "Signed in. %d files, %.2f GB, newest written %s\n\n", n, total / 1e9, last
+              print "| Forecast run | Files (of 252) | MB |\n| --- | --- | --- |"
+              for (r in files) printf "| %s | %d | %.0f |\n", r, files[r], bytes[r] / 1e6 | "sort -r"
+            }' objects.txt | tee -a "$GITHUB_STEP_SUMMARY"
