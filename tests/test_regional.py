@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ukhydro import camels, hbv, regional as r
+from ukhydro import camels, geology, hbv, regional as r
 from test_calibrate import flow_from, weather
 
 DATES = pd.date_range("1970-10-01", "2010-12-31", name="date")
@@ -31,7 +31,22 @@ def root(tmp_path):
     static["q_mean"] = 1.0
     (tmp_path / "Catchment_Attributes").mkdir()
     static.to_csv(tmp_path / "Catchment_Attributes/a.csv")
+    shares = pd.DataFrame(rng.random((6, len(geology.COLUMNS))), IDS, geology.COLUMNS)
+    (tmp_path / geology.FILE).parent.mkdir()
+    shares.rename_axis("gauge_id").to_csv(tmp_path / geology.FILE)
     return tmp_path
+
+
+def test_bedrock_is_a_network_input(root):
+    assert set(geology.COLUMNS) <= set(r.attributes(root, IDS).columns)
+
+
+def test_members_are_averaged_as_flows(root):
+    models = [r.fit(IDS[:4], seed=s, root=root, steps=2, batch=2) for s in (0, 1)]
+    x = r.attributes(root, IDS)
+    alone = [r.simulate(root, IDS, r.predict(m, x)).q_sim for m in models]
+    both = r.simulate_members(root, IDS, models)
+    np.testing.assert_allclose(both.q_sim, (alone[0] + alone[1]) / 2, rtol=1e-5)
 
 
 def test_flow_derived_attributes_excluded(root):
