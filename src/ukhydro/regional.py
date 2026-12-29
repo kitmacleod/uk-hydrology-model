@@ -5,6 +5,9 @@
 trains once on every catchment (`hbv_regional`) and once for each fifth held out
 (`hbv_ungauged`), and copies parameters from the nearest gauge outside the fold for
 comparison (`hbv_nearest`). Each writes a scores table and simulations.
+
+With `--groups regions` whole regions are held out instead of random fifths, which tests
+rivers far from any gauge used in training.
 """
 import argparse
 from dataclasses import dataclass
@@ -19,7 +22,7 @@ import xarray as xr
 
 from ukhydro import calibrate as cal
 from ukhydro import camels, hbv
-from ukhydro.protocol import PERIODS, folds
+from ukhydro.protocol import PERIODS, folds, regions
 
 # Published attributes that do not depend on flow. Gauge coordinates are left out so that the
 # network cannot memorise places. Land cover is from 1990, inside the training period.
@@ -164,12 +167,16 @@ def main() -> None:
     ap.add_argument("local", type=Path, help="hbv_local_parameters.csv")
     ap.add_argument("out", type=Path)
     ap.add_argument("--seed", type=int, default=2026)
-    ap.add_argument("--only", choices=["all", "nearest", "0", "1", "2", "3", "4"],
-                    help="run one piece, so that pieces can run side by side")
+    ap.add_argument("--groups", choices=["folds", "regions"], default="folds")
+    ap.add_argument("--only", help="all, nearest or a group number: run one piece, so that "
+                                   "pieces can run side by side")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     ids = cal.trainable(args.root)
-    fold = folds(camels.gauge_ids(args.root))
+    fold = {"folds": folds, "regions": regions}[args.groups](camels.gauge_ids(args.root))
+    pieces = ["all", "nearest", *map(str, sorted(set(fold.values())))]
+    if args.only and args.only not in pieces:
+        ap.error(f"--only must be one of {', '.join(pieces)}")
 
     def save(name, split, gauges, params):
         sims = simulate(args.root, gauges, params)
@@ -177,18 +184,18 @@ def main() -> None:
         sims.to_netcdf(args.out / f"{name}_{split}.nc")
         cal.score(sims, args.root).to_csv(args.out / f"{name}_{split}_scores.csv", float_format="%.4f")
 
-    for piece in [args.only] if args.only else ["all", "nearest", "0", "1", "2", "3", "4"]:
+    for piece in [args.only] if args.only else pieces:
         if piece == "nearest":
             local = pd.read_csv(args.local, dtype={"gauge_id": str}).set_index("gauge_id")
             donor = nearest_donor(camels.load_attributes(args.root).loc[ids], fold, ids)
             table = local.loc[[donor[g] for g in ids]]
-            save("hbv_nearest", "folds", ids, {k: table[k].to_numpy() for k in hbv.PARAMS})
+            save("hbv_nearest", args.groups, ids, {k: table[k].to_numpy() for k in hbv.PARAMS})
             continue
         inside = ids if piece == "all" else [g for g in ids if fold[g] != int(piece)]
         scored = ids if piece == "all" else [g for g in ids if fold[g] == int(piece)]
         model = fit(inside, args.seed, args.root)
         print(f"{piece}: validation KGE {model.validation_kge:.3f} at step {model.steps}", flush=True)
-        name, split = ("hbv_regional", "all") if piece == "all" else ("hbv_ungauged", f"fold{piece}")
+        name, split = ("hbv_regional", "all") if piece == "all" else ("hbv_ungauged", f"{args.groups}{piece}")
         save(name, split, scored, predict(model, attributes(args.root, scored)))
 
 
