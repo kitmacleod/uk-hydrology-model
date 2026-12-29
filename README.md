@@ -3,7 +3,7 @@
 An hourly, near-real-time ensemble of hydrological models for the UK, built on open data.
 It starts with the 671 gauged catchments in CAMELS-GB v2 and extends to every river reach.
 
-**Status:** first model (HBV) running on past data. See [its results](docs/results/hbv-local.md). Nothing runs in real time yet.
+**Status:** first model (HBV) running on past data. Results: [calibrated per catchment](docs/results/hbv-local.md), [learned from attributes](docs/results/hbv-regional.md). Nothing runs in real time yet.
 
 - [Overall plan](https://claude.ai/artifact/Ac4Ck9gKCuG3vGiTLou3nZ) (private document)
 - [Decision records](docs/adr/README.md)
