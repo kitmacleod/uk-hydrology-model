@@ -24,12 +24,43 @@ All columns cover the same 615 catchments. The two ungauged columns use the same
 | 0.6 to 0.8 | 0.66 | 0.61 | 0.83 |
 | Above 0.8 | 0.20 | -0.72 | 0.81 |
 
+## Whole regions held out
+
+The groups above are random, so most held-out catchments have a trained neighbour. Here Great Britain is split into ten regions along hydrometric area boundaries, and each region in turn is left out of training. The median distance to the nearest usable gauge rises from 9 km to 37 km.
+
+| Test medians, 615 catchments | Random groups held out | Regions held out |
+| --- | --- | --- |
+| Learned: NSE / KGE | 0.75 / 0.78 | 0.73 / 0.74 |
+| Nearest gauge: NSE / KGE | 0.70 / 0.71 | 0.55 / 0.60 |
+| Learned: catchments with NSE below 0 | 43 | 53 |
+| Nearest gauge: catchments with NSE below 0 | 75 | 114 |
+
+- Learned parameters lose 0.03 in median KGE when a whole region is missing (95% interval 0.01 to 0.05, from resampling regions). Copying loses far more.
+- Learned parameters have a higher NSE than copied ones in 73% of catchments, and a higher median in all ten regions.
+- Groundwater remains the failure: above a baseflow index of 0.8, median NSE is -0.65.
+
+| Region | Hydrometric areas | Catchments | Calibrated | Learned | Nearest gauge |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 1–17, north and east Scotland | 64 | 0.80 | 0.68 | 0.63 |
+| 1 | 18–26, Forth to east Yorkshire | 55 | 0.80 | 0.72 | 0.62 |
+| 2 | 27–28, Yorkshire Ouse and Trent | 60 | 0.84 | 0.70 | 0.42 |
+| 3 | 29–36, Lincolnshire to Suffolk | 62 | 0.77 | 0.61 | 0.21 |
+| 4 | 37–39, Essex and Thames | 67 | 0.82 | 0.58 | 0.11 |
+| 5 | 40–44 and Isle of Wight, south coast | 59 | 0.81 | 0.57 | 0.33 |
+| 6 | 45–53, south-west England and Bristol Avon | 47 | 0.87 | 0.80 | 0.47 |
+| 7 | 54–64, Severn, Wye and south Wales | 76 | 0.88 | 0.81 | 0.56 |
+| 8 | 65–76 and Anglesey, north Wales to Cumbria | 62 | 0.86 | 0.80 | 0.66 |
+| 9 | 77–107, west and north Scotland and islands | 63 | 0.83 | 0.78 | 0.72 |
+
+Values are median test NSE with the region held out, except "Calibrated".
+
 **Limits**
-- Groups are random, so a held-out catchment can have a neighbour or a gauge on the same river in training. Rivers far from any gauge will do worse than this.
+- Catchments at the edge of a held-out region still have trained neighbours across the border.
 - One random seed was used for each run.
 
 **Reproduce**
 ```
 uv run python -m ukhydro.regional data/camels_gb_v2 results/hbv_local_parameters.csv runs/regional
+uv run python -m ukhydro.regional data/camels_gb_v2 results/hbv_local_parameters.csv runs/regions --groups regions
 ```
-Scores: [all catchments](../../results/hbv_regional_scores.csv), [held out](../../results/hbv_ungauged_scores.csv) (the five fold files joined), [nearest gauge](../../results/hbv_nearest_scores.csv).
+Scores: [all catchments](../../results/hbv_regional_scores.csv), [held out](../../results/hbv_ungauged_scores.csv) (the five fold files joined), [nearest gauge](../../results/hbv_nearest_scores.csv), [region held out](../../results/hbv_ungauged_region_scores.csv), [nearest gauge outside the region](../../results/hbv_nearest_region_scores.csv).
