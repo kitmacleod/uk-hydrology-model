@@ -10,9 +10,8 @@ Extending from gauges to every reach (0002) needs parameters where there is no f
 - Inputs are topography, soil, 1990 land cover, hydrogeology and climate. Anything calculated from flow is excluded, including baseflow index.
 - Climate attributes are worked out from weather up to 1997, because the published ones may use later years.
 - Gauge coordinates are excluded, so the network cannot memorise places.
-- Held-out skill is measured on five random groups and must beat the nearest gauge.
+- Held-out skill must beat the nearest gauge, both on five random groups and on ten whole regions. Regions follow hydrometric areas, so no river basin is split. The regional score is the one to quote for ungauged rivers.
 
 ## Consequences
-- It beats the nearest gauge: median test NSE 0.75 against 0.70. See [the results](../results/hbv-regional.md).
+- It beats the nearest gauge: median test NSE 0.73 against 0.55 with whole regions held out, and 0.75 against 0.70 with random groups. See [the results](../results/hbv-regional.md).
 - It fails in many groundwater-fed catchments, so these need better inputs or another model before ungauged use.
-- Random groups flatter the score where gauges are close together. A test with whole regions held out is needed before claims about remote rivers.
