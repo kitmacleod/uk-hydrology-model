@@ -30,4 +30,5 @@ These use about $0.024 per GB-month for storage. That is an approximate London r
 - Grids older than 90 days are lost. The full grid phase would have to raise `KeepRawDays` in advance.
 - One LSTM training run took an estimated 73 hours on a 4-core CPU, so skipping the GPU is not practical.
 - **Before the free plan ends,** either upgrade the account or copy the bucket elsewhere. At under 100 GB, the copy should fit in the monthly free transfer allowance.
-- Do not join AWS Organizations or set up Control Tower. Either one upgrades the account to the paid plan automatically.
+- On an advanced sign-up account, do not join AWS Organizations or set up Control Tower, because either one switches it to the paid plan. The new project-based sign-up creates an organization by itself, which is expected.
+- The new sign-up's free tier does not allow Spot machines or the Glacier Flexible and Deep Archive storage classes. This design uses neither.
