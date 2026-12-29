@@ -22,7 +22,7 @@ export const methods = html`<div class="prose">
   <ul>
     <li>Yearly peaks are typically about 20% too low, and low flows about 25% too high.</li>
     <li>Where water crosses the catchment boundary underground, the model can fail. Costa Beck and Elmswell Beck have more runoff than rain.</li>
-    <li>These scores are for gauged rivers with their own calibration. They say nothing yet about rivers without a gauge.</li>
+    <li>These scores are for gauged rivers with their own calibration. Rivers without a gauge do worse: with parameters learned from other catchments, the median test NSE is 0.75 instead of 0.83. Those results are not on the map yet.</li>
     <li>The code has not yet been compared with an independent HBV.</li>
   </ul>
 

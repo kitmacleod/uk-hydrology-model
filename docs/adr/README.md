@@ -17,3 +17,4 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0007](0007-evaluation-protocol.md) | Daily benchmark first, with fixed test periods | Proposed |
 | [0008](0008-hbv-structure-and-calibration.md) | HBV structure and per-catchment calibration | Proposed |
 | [0009](0009-website.md) | A static TypeScript website | Proposed |
+| [0010](0010-learn-hbv-parameters-from-attributes.md) | Learn HBV parameters from catchment attributes | Proposed |

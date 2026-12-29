@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from ukhydro.protocol import PERIODS, folds, select
+from ukhydro.protocol import PERIODS, folds, regions, select
 
 
 @pytest.fixture
@@ -34,3 +34,23 @@ def test_folds_stable():
     assert a == b
     sizes = pd.Series(a).value_counts()
     assert set(sizes.index) == set(range(5)) and sizes.max() - sizes.min() <= 1
+
+
+def test_regions_keep_river_basins_whole():
+    ids = [f"{area}{n:03d}" for area in (*range(1, 98), 101) for n in range(1, 8)]
+    got = regions(ids)
+    assert got == regions(ids[::-1])
+    assert set(got.values()) == set(range(10))
+    by_area = {}
+    for g, r in got.items():
+        by_area.setdefault(g[:-3], set()).add(r)
+    assert all(len(r) == 1 for r in by_area.values())
+    sizes = pd.Series(got).value_counts()
+    assert sizes.max() <= 1.5 * sizes.min()
+
+
+def test_islands_go_with_the_nearest_mainland():
+    ids = [f"{area}{n:03d}" for area in (*range(1, 98), 101, 102) for n in range(1, 8)]
+    got = regions(ids)
+    assert got["101001"] == got["42001"]  # Isle of Wight with Hampshire
+    assert got["102001"] == got["65001"]  # Anglesey with north-west Wales
