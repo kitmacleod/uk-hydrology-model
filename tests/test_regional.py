@@ -96,3 +96,21 @@ def test_nearest_donor_is_never_from_the_same_fold():
     xy = pd.DataFrame({"gauge_easting": [0, 1, 10, 50], "gauge_northing": 0}, ["a", "b", "c", "d"])
     donors = r.nearest_donor(xy, {"a": 0, "b": 0, "c": 1, "d": 2}, donors=["a", "b", "c", "d"])
     assert donors == {"a": "c", "b": "c", "c": "b", "d": "c"}
+
+
+def test_members_alternate_with_and_without_bedrock(root):
+    models = r.fit_members(IDS[:4], 3, seed=5, root=root, steps=2, batch=2)
+    has = [set(geology.COLUMNS) <= set(m.middle.index) for m in models]
+    assert has == [True, False, True]
+    x = r.attributes(root, IDS)
+    alone = r.fit(IDS[:4], seed=5, root=root, steps=2, batch=2, bedrock=False)
+    np.testing.assert_array_equal(r.predict(alone, x)["fc"], r.predict(models[1], x)["fc"])
+    assert not np.array_equal(r.predict(models[0], x)["fc"], r.predict(models[2], x)["fc"])
+
+
+def test_model_without_bedrock_ignores_it(root):
+    model = r.fit(IDS[:4], seed=0, root=root, steps=2, batch=2, bedrock=False)
+    x = r.attributes(root, IDS)
+    y = x.copy()
+    y[geology.COLUMNS] = 0.0
+    np.testing.assert_array_equal(r.predict(model, x)["fc"], r.predict(model, y)["fc"])
