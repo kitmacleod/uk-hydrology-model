@@ -106,6 +106,12 @@ def load_attributes(root: Path) -> pd.DataFrame:
     return out.loc[:, ~out.columns.duplicated()]
 
 
+def gauge_ids(root: Path) -> list[str]:
+    """Every catchment with a daily file."""
+    return sorted(f.name.split("_timeseries_")[1].split("_")[0]
+                  for f in (Path(root) / DAILY).glob("*_daily_timeseries_*.csv"))
+
+
 def load_daily(root: Path, gauge_id: str) -> pd.DataFrame:
     """Daily weather and flow (mm/day, `discharge_spec`) for one catchment."""
     found = list((Path(root) / DAILY).glob(f"*_daily_timeseries_{gauge_id}_*.csv"))
