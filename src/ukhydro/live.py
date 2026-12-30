@@ -24,8 +24,8 @@ WEATHER, LATEST = "live/weather.npz", "live/latest.json"
 LAYOUT = 1  # raise when latest.json changes in a way that readers must know about
 PUBLISH = 90  # days in latest.json; the full weather record stays in weather.npz
 RECHECK = 10  # days of measured flow to fetch again, because values are revised
-CHUNK = 31  # days of measured flow in one request
-SPARE = 180  # seconds kept back: longer than one flow request with its retry, then the model
+CHUNK = 14  # days of measured flow in one request; much longer ones time out
+SPARE = 300  # seconds kept back: longer than both flow services timing out twice, then the model
 
 
 class Bucket:
@@ -99,11 +99,10 @@ def add_flows(kept, setup, seconds_left, get=gauges.fetch) -> list[str]:
         if seconds_left() < SPARE:
             return ["out of time for measured flows; the next run continues"]
         part = slice(max(end - CHUNK, 0), end)
-        try:
-            new = gauges.daily_flows(kept["day"][part], setup["measure"], setup["area"], get)
-        except (OSError, KeyError, ValueError) as e:  # flows are a check, not an input
-            return [f"measured flows not updated: {type(e).__name__}: {e}"]
+        new, problems = gauges.daily_flows(kept["day"][part], setup["series"], setup["area"], get)
         kept["flow"][part] = np.where(np.isnan(new), kept["flow"][part], new)
+        if problems:
+            return problems
         end = part.start
     return []
 
@@ -140,7 +139,7 @@ def report(kept, setup, flow, now: datetime, notes: list[str]) -> dict:
             "forecast_from": None,  # the first forecast day, once forecasts are added
             "days": [str(d) for d in kept["day"][skip:]], "notes": notes,
             "catchments": {g: {"simulated": tidy(flow[skip:, i]), "rain": tidy(kept["rain"][skip:, i])}
-                           | ({"observed": tidy(kept["flow"][skip:, i])} if setup["measure"][i] else {})
+                           | ({"observed": tidy(kept["flow"][skip:, i])} if setup["series"][i] else {})
                            for i, g in enumerate(setup["gauge_id"].tolist())}}
 
 

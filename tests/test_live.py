@@ -1,5 +1,6 @@
 import io
 import json
+import re
 from datetime import date, datetime, timedelta, timezone
 
 import netCDF4
@@ -31,7 +32,7 @@ def make_setup(start="2026-10-01"):
     return {"gauge_id": np.array(["1001", "2001"]), "area": np.array([86.4, 172.8]),
             "latitude": np.array([51.0, 57.0]), "start_day": np.datetime64(start),
             "rain_factor": np.ones((12, N)), "temperature_shift": np.zeros((12, N)),
-            "pet_factor": np.ones((12, N)), "measure": np.array(["m-one", ""]),
+            "pet_factor": np.ones((12, N)), "series": np.array(["ea:m-one", ""]),
             "cell": np.array([0, 1, 5]), "share": np.array([0.25, 0.75, 1.0]),
             "first": np.array([0, 2, 3])} | params | {f"store_{k}": np.full(N, 10.0) for k in hbv.STORES}
 
@@ -61,7 +62,12 @@ def weather(files):
     return lambda name: files[ukv.RAIN if ukv.RAIN in name else ukv.TEMPERATURE]
 
 
-def flows(first, last):
+def flows(url):
+    if "sepa" in url:
+        ts = re.search(r"ts_id=(\d+)", url).group(1)
+        return json.dumps([{"ts_id": ts, "data": [["2026-10-01T09:00:00.000Z", 3.0],
+                                                  ["2026-10-02T09:00:00.000Z", None]]}])
+    first, last = (date.fromisoformat(d) for d in re.findall(r"date=(\S{10})", url))
     head = "measure,dateTime,date,value,completeness,quality,qcode\n"
     days = [first + timedelta(days=k) for k in range((last - first).days + 1)]
     return head + "".join(f"http://x/m-one,{d}T09:00:00,{d},2.0,Complete,Unchecked,\n" for d in days)
@@ -117,10 +123,20 @@ def test_last_complete_day(hour, day):
 
 
 def test_flow_units_and_incomplete_days():
-    text = flows(date(2026, 10, 1), date(2026, 10, 2)).replace("10-02,2.0,Complete", "10-02,2.0,Incomplete")
-    q = gauges.daily_flows(["2026-10-01", "2026-10-02"], ["m-one", ""], [86.4, 1], lambda a, b: text)
-    assert q[0, 0] == pytest.approx(2)  # 2 m3/s over 86.4 km2 is 2 mm a day
-    assert np.isnan(q[1, 0]) and np.isnan(q[:, 1]).all()
+    get = lambda url: flows(url).replace("10-02,2.0,Complete", "10-02,2.0,Incomplete")
+    q, problems = gauges.daily_flows(["2026-10-01", "2026-10-02"], ["ea:m-one", "", "sepa:77"],
+                                     [86.4, 1, 86.4], get)
+    assert not problems
+    assert q[0] == pytest.approx([2, np.nan, 3], nan_ok=True)  # 2 m3/s over 86.4 km2 is 2 mm a day
+    assert np.isnan(q[1]).all()
+
+
+def test_one_flow_service_can_fail_alone():
+    def get(url):
+        return '{"type": "error", "message": "no credit"}' if "sepa" in url else flows(url)
+    q, problems = gauges.daily_flows(["2026-10-01"], ["ea:m-one", "sepa:77"], [86.4, 86.4], get)
+    assert q[0, 0] == pytest.approx(2) and np.isnan(q[0, 1])
+    assert len(problems) == 1 and "SEPA flows not updated" in problems[0]
 
 
 def test_run_catches_up_then_repeats_exactly(weather):
@@ -156,7 +172,7 @@ def test_missing_weather_publishes_what_it_can_then_fails(weather):
 
 
 def test_flow_service_failure_does_not_stop_the_run(weather):
-    def down(first, last):
+    def down(url):
         raise OSError("429")
     b = Bucket()
     live.run(b, NOW, AMPLE, weather, down, make_setup())
@@ -200,7 +216,7 @@ def test_adjustments_recover_a_known_difference():
 def test_gauge_lookup_takes_daily_mean_flow_only():
     station = {"nrfaStationID": 1001, "measures": [{"@id": f"http://x/{m}"} for m in (
         "a-temp-m-86400-C-qualified", "a-flow-max-86400-m3s-qualified", "a-flow-m-86400-m3s-qualified")]}
-    assert live_setup.gauge_measures(["1001", "2001"], [station]) == ["a-flow-m-86400-m3s-qualified", ""]
+    assert live_setup.england_series(["1001", "2001"], [station]) == ["ea:a-flow-m-86400-m3s-qualified", ""]
 
 
 def test_only_recent_days_are_published(weather, monkeypatch):

@@ -18,7 +18,7 @@ Kit wants a live proof of concept on AWS, at the lowest cost (0004). HBV runs da
 
 **Hosting.** One Lambda function runs at 10:30 UTC. It saves the results as JSON in the private bucket, with the version and git commit that made them. An alarm emails if a run fails, falls behind or does not happen. GitHub deploys the code from `main`.
 
-**Measured flows** come from the Environment Agency's hydrology service, for comparison only. If it is down, the run continues and says so.
+**Measured flows** come from the Environment Agency's and SEPA's live services, for comparison only. If one is down, the run continues and says so. SEPA does not publish the gauge numbers CAMELS-GB uses, so its series were matched by location and by agreement of a past year's flows (`ukhydro.sepa`).
 
 ## Alternatives not used
 - **Radar rain:** 96 files a day against 24, and it needs correcting against gauges. Worth testing later.
@@ -30,4 +30,4 @@ Kit wants a live proof of concept on AWS, at the lowest cost (0004). HBV runs da
 - The weather is a short forecast, not a measurement, so local storms can be misplaced.
 - One year of overlap sets the rain factors, so they include some of 2025's particular weather.
 - The start date should move forward about once a year, by running `ukhydro.live_setup` again.
-- Scotland and Wales have simulated flows but no live gauges yet.
+- Catchments wholly in Wales have simulated flows but no live gauges: Natural Resources Wales needs a registered key.

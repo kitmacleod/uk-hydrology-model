@@ -26,6 +26,7 @@ from ukhydro.protocol import PERIODS
 
 STATIONS = ("https://environment.data.gov.uk/hydrology/id/stations.json"
             "?observedProperty=waterFlow&_limit=5000")
+SEPA_SERIES = Path(__file__).with_name("sepa_series.csv")  # written by ukhydro.sepa
 RUN_FROM = "1990-10-01"  # over 30 years for the slowest groundwater stores to settle
 LEAST_RAIN_DAYS = 360  # shortest overlap from which to compare UKV with HadUK-Grid
 
@@ -50,14 +51,14 @@ def common_days(a, b) -> tuple[np.ndarray, np.ndarray]:
     return i, j
 
 
-def gauge_measures(ids: list[str], stations: list[dict]) -> list[str]:
+def england_series(ids: list[str], stations: list[dict]) -> list[str]:
     """The Environment Agency's daily mean flow series for each catchment, or an empty string."""
     found = {}
     for s in stations:
         for m in s.get("measures", []):
             series = m["@id"].rsplit("/", 1)[-1]
             if "-flow-m-86400-m3s-" in series and "nrfaStationID" in s:
-                found.setdefault(str(s["nrfaStationID"]), series)
+                found.setdefault(str(s["nrfaStationID"]), f"ea:{series}")
     return [found.get(g, "") for g in ids]
 
 
@@ -134,12 +135,15 @@ def main() -> None:
     with urllib.request.urlopen(STATIONS, timeout=120) as r:
         stations = json.load(r)["items"]
     setup |= select_weights(w, catchment_order(order, ids))
-    setup |= {"measure": np.array(gauge_measures(ids, stations))}
+    scotland = pd.read_csv(SEPA_SERIES, dtype=str).set_index("gauge_id").ts_id
+    series = [e or (f"sepa:{scotland[g]}" if g in scotland else "")
+              for g, e in zip(ids, england_series(ids, stations))]
+    setup |= {"series": np.array(series)}
     setup |= {f"param_{k}": v for k, v in values.items()}
     setup |= {f"store_{k}": out[k][-1] for k in hbv.STORES}
     np.savez_compressed(args.out, **{k: v.astype(np.float32) if v.dtype == float else v
                                      for k, v in setup.items()})
-    print(f"{len(ids)} catchments, {(setup['measure'] != '').sum()} with live gauges, "
+    print(f"{len(ids)} catchments, {(setup['series'] != '').sum()} with live gauges, "
           f"{args.out.stat().st_size / 1e3:.0f} kB")
     for name, x in (("HadUK-Grid", had_factor), ("UKV", ukv_factor)):
         print(f"{name} rain factor, 5th, 50th, 95th percentile:", np.percentile(x, [5, 50, 95]).round(3))
