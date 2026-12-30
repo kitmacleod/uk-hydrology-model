@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { FeatureCollection } from "geojson";
 import type { Catchment } from "./data";
-import { colours, ramp } from "./theme";
+import { colours } from "./theme";
 
 setWorkerUrl(workerUrl);
 
@@ -14,7 +14,8 @@ const PLACES: [string, number, number][] = [
 ];
 
 export interface Look {
-  percent: boolean;
+  /** Class colours, low to high. */
+  steps: string[];
   /** Class of each catchment with a score. */
   classes: Map<string, number>;
   /** Show only this class, if set. */
@@ -87,26 +88,27 @@ export class CatchmentMap {
     this.look = look;
     if (!this.ready) return;
     const c = colours();
-    const steps = ramp(look.percent);
+    const { steps } = look;
     const m = this.map;
     // Colours are looked up by id in the style, so a change of measure needs no new shapes.
     const colour: unknown[] = ["match", ["get", "id"]];
-    // One class alone gets dark edges, so that a pale class still stands out.
+    // Catchments without a score are outlines only. One class alone gets dark edges, so that a
+    // pale class still stands out.
     const edge: unknown[] = ["match", ["get", "id"]];
     const strength: unknown[] = ["match", ["get", "id"]];
     for (const [id, k] of look.classes) {
       colour.push(id, steps[k]);
       strength.push(id, look.only == null || look.only === k ? 1 : 0);
-      edge.push(id, look.only === k ? c.pick : c.none);
+      edge.push(id, look.only == null ? c.line : look.only === k ? c.pick : c.none);
     }
     colour.push(c.none);
-    strength.push(look.only == null ? 1 : 0);
+    strength.push(0);
     edge.push(c.none);
     m.setPaintProperty("sea", "background-color", c.sea);
     m.setPaintProperty("land", "fill-color", ["match", ["get", "name"], "United Kingdom", c.land, c.abroad]);
     m.setPaintProperty("fill", "fill-color", colour as ExpressionSpecification);
     m.setPaintProperty("fill", "fill-opacity", strength as ExpressionSpecification);
-    m.setPaintProperty("edge", "line-color", look.only == null ? c.line : (edge as ExpressionSpecification));
+    m.setPaintProperty("edge", "line-color", edge as ExpressionSpecification);
     m.setPaintProperty("hover", "line-color", c.pick);
     m.setPaintProperty("pick", "line-color", c.pick);
     m.setFilter("pick", ["==", ["get", "id"], look.selected ?? ""]);

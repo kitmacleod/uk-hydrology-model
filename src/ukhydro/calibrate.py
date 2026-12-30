@@ -24,8 +24,9 @@ FLOW = "discharge_spec"
 MIN_COVERAGE = 0.8  # share of days with observed flow needed to use a period
 FIT_START = "1981-01-01"  # seven years for the stores to settle before training begins
 LAST_DAY = PERIODS["test"][1]
-SCORES = {"nse": metrics.nse, "kge": metrics.kge, "pbias": metrics.pbias,
-          "peak_error": metrics.peak_error, "low_flow_bias": metrics.low_flow_bias}
+SCORES = {name: getattr(metrics, name) for name in (
+    "nse", "kge", "pbias", "peak_error", "low_flow_bias", "kge_r", "kge_alpha", "kge_beta",
+    "log_nse", "fdc_high", "fdc_mid", "fdc_low", "bfi_error", "peak_timing")}
 
 
 def batch_kge(obs, sim, seen):
