@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ukhydro import __version__
 from ukhydro import calibrate as cal
 from ukhydro import camels, hbv
 from ukhydro.protocol import PERIODS, select
@@ -54,7 +55,8 @@ def catchment_records(attrs: pd.DataFrame, scores: pd.DataFrame, params: pd.Data
                "lon": _number(a["gauge_lon"], 4), "area": _number(a["area"], 1),
                "elev": _number(a["elev_mean"], 0), "rain": _number(a["p_mean"] * 365.25, 0),
                "bfi": _number(a["baseflow_index_ceh"], 2), "urban": _number(a["urban_perc_2022"], 0),
-               "reservoirs": _number(a["num_reservoir"], 0)}
+               "reservoirs": _number(a["num_reservoir"], 0),
+               "natural": a["benchmark_catch"] == "Y"}
         if g in modelled:
             row["shard"] = modelled[g] // PER_SHARD
             row["scores"] = {p: [_number(scores.loc[(g, p), s], 3) for s in SCORES]
@@ -107,7 +109,7 @@ def main() -> None:
         (flows / f"{shard}.json").write_text(json.dumps(packed, indent=0))
 
     records = catchment_records(camels.load_attributes(args.root), scores, params)
-    meta = {"start": start, "days": len(pd.date_range(start, end)), "series": SERIES,
+    meta = {"version": __version__, "start": start, "days": len(pd.date_range(start, end)), "series": SERIES,
             "lowest": LOWEST, "ratio": float(RATIO), "missing": MISSING, "scores": SCORES,
             "periods": {p: PERIODS[p] for p in ("train", "validation", "test")},
             "ranges": hbv.PARAMS, "catchments": records}

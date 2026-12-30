@@ -85,6 +85,14 @@ Medians over the test years:
 
 <!-- end -->
 
+<!-- site: measures -->
+
+No measure is enough alone. NSE can be high while low flows are far out, and KGE can hide errors that cancel, so the measures are read side by side. A period is scored only where enough of its days have observed flow. For log NSE and the slope of the flow duration curve, 1% of mean observed flow is added before taking logs, so that dry days count.
+
+## Abstractions, discharges and transfers
+
+The model does not represent water that people take out, put back, store or move between rivers. Calibration can hide those effects inside the parameters. CAMELS-GB marks catchments in the UK Benchmark Network, where flow is close to natural, so the website reports them separately. The other catchments are not all heavily affected.
+
 ## Known weaknesses
 
 - Yearly peaks are usually too low, and low flows too high.

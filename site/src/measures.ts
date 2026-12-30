@@ -4,31 +4,67 @@ export interface Measure {
   id: string;
   name: string;
   short: string;
-  percent: boolean;
+  group: Group;
+  /** How to write the value: a plain number, a percentage, or days. */
+  unit: "number" | "percent" | "days";
+  /** The value of a perfect simulation. */
+  best: number;
+  /** "score" can only fall short of the best value; "error" can miss it either way. */
+  kind: "score" | "error";
   /** Class limits, low to high. There is one more class than there are limits. */
   breaks: number[];
   explain: string;
 }
 
+export const GROUPS = ["Overall", "Timing", "Variability", "Volume", "High flows", "Low flows"] as const;
+export type Group = (typeof GROUPS)[number];
+
+const FIT = [0.5, 0.6, 0.7, 0.8, 0.9];
+
+/** In the order of the scorecard. */
 export const MEASURES: Measure[] = [
-  { id: "nse", name: "Overall fit (NSE)", short: "NSE", percent: false, breaks: [0.5, 0.6, 0.7, 0.8, 0.9],
+  { id: "kge", name: "Overall fit (KGE)", short: "KGE", group: "Overall", unit: "number", best: 1, kind: "score", breaks: FIT,
+    explain: "Kling–Gupta efficiency. Combines timing, variability and volume, which are also shown one by one. 1 is a perfect match." },
+  { id: "nse", name: "Overall fit (NSE)", short: "NSE", group: "Overall", unit: "number", best: 1, kind: "score", breaks: FIT,
     explain: "Nash–Sutcliffe efficiency. 1 is a perfect match; 0 is no better than using the average flow. High flows weigh most." },
-  { id: "kge", name: "Overall fit (KGE)", short: "KGE", percent: false, breaks: [0.5, 0.6, 0.7, 0.8, 0.9],
-    explain: "Kling–Gupta efficiency. Combines timing, variability and total volume. 1 is a perfect match." },
-  { id: "pbias", name: "Total flow error", short: "Total flow", percent: true, breaks: [-20, -10, -5, 5, 10, 20],
-    explain: "Simulated minus observed total flow, as a share of observed." },
-  { id: "peak_error", name: "Yearly peak error", short: "Yearly peak", percent: true, breaks: [-40, -25, -10, 10, 25, 40],
-    explain: "Typical error in the largest daily flow of each water year." },
-  { id: "low_flow_bias", name: "Low flow error", short: "Low flow", percent: true, breaks: [-50, -25, -10, 10, 25, 50],
-    explain: "Error on the driest tenth of days." },
+  { id: "kge_r", name: "Day-to-day timing", short: "Timing", group: "Timing", unit: "number", best: 1, kind: "score", breaks: [0.7, 0.8, 0.85, 0.9, 0.95],
+    explain: "The timing part of KGE: correlation of observed and simulated daily flow. 1 is a perfect match." },
+  { id: "peak_timing", name: "Yearly peak timing", short: "Peak timing", group: "Timing", unit: "days", best: 0, kind: "score", breaks: [0.25, 0.5, 1, 2, 3],
+    explain: "Average days, early or late, between the observed peak of each water year and the largest simulated flow within a week of it." },
+  { id: "kge_alpha", name: "Variability ratio", short: "Variability", group: "Variability", unit: "number", best: 1, kind: "error", breaks: [0.7, 0.8, 0.9, 1.1, 1.2, 1.3],
+    explain: "The variability part of KGE: standard deviation of simulated flow over observed. Below 1, the simulated river varies too little." },
+  { id: "fdc_mid", name: "Flashiness error", short: "Flashiness", group: "Variability", unit: "percent", best: 0, kind: "error", breaks: [-30, -20, -10, 10, 20, 30],
+    explain: "Error in the slope of the flow duration curve between flows exceeded 20% and 70% of the time. Below 0, the simulated river responds too gently." },
+  { id: "pbias", name: "Total flow error", short: "Total flow", group: "Volume", unit: "percent", best: 0, kind: "error", breaks: [-20, -10, -5, 5, 10, 20],
+    explain: "The volume part of KGE, as a percentage: simulated minus observed total flow, over observed." },
+  { id: "peak_error", name: "Yearly peak error", short: "Yearly peak", group: "High flows", unit: "percent", best: 0, kind: "error", breaks: [-40, -25, -10, 10, 25, 40],
+    explain: "Median error in the largest daily flow of each water year." },
+  { id: "fdc_high", name: "Highest 2% of flows", short: "Highest 2%", group: "High flows", unit: "percent", best: 0, kind: "error", breaks: [-40, -25, -10, 10, 25, 40],
+    explain: "Error in the volume of the highest 2% of flows, whichever days they fall on." },
+  { id: "log_nse", name: "Low flow fit (log NSE)", short: "Log NSE", group: "Low flows", unit: "number", best: 1, kind: "score", breaks: FIT,
+    explain: "Nash–Sutcliffe efficiency of the logarithm of flow, so that low flows count as much as high ones." },
+  { id: "low_flow_bias", name: "Driest days error", short: "Driest days", group: "Low flows", unit: "percent", best: 0, kind: "error", breaks: [-50, -25, -10, 10, 25, 50],
+    explain: "Error in total flow on the driest tenth of observed days." },
+  { id: "fdc_low", name: "Lowest 30% of flows", short: "Lowest 30%", group: "Low flows", unit: "percent", best: 0, kind: "error", breaks: [-50, -25, -10, 10, 25, 50],
+    explain: "Error in the volume of the lowest 30% of flows, whichever days they fall on." },
+  { id: "bfi_error", name: "Baseflow index error", short: "Baseflow", group: "Low flows", unit: "number", best: 0, kind: "error", breaks: [-0.1, -0.05, -0.02, 0.02, 0.05, 0.1],
+    explain: "Simulated minus observed baseflow index, the share of flow that comes from slow, stored water." },
 ];
 
 export const PERIOD_NAMES: Record<Period, string> = {
   test: "Test 1998–2008", validation: "Validation 1975–1980", train: "Training 1988–1997",
 };
 
+let columns: string[] = [];
+/** The order of the scores in catchments.json. */
+export function setColumns(names: string[]): void {
+  const missing = MEASURES.filter((m) => !names.includes(m.id));
+  if (missing.length) throw new Error(`no scores for ${missing.map((m) => m.id)}`);
+  columns = names;
+}
+
 export function valueOf(c: Catchment, m: Measure, p: Period): number | null {
-  return c.scores?.[p][MEASURES.indexOf(m)] ?? null;
+  return c.scores?.[p][columns.indexOf(m.id)] ?? null;
 }
 
 export function classOf(v: number, breaks: number[]): number {
@@ -37,18 +73,22 @@ export function classOf(v: number, breaks: number[]): number {
 
 const minus = (s: string) => s.replace("-", "−");
 
+const signed = (m: Measure) => m.kind === "error" && m.best === 0;
+
 export function format(v: number | null | undefined, m: Measure): string {
   if (v == null) return "–";
-  if (!m.percent) return minus(v.toFixed(2));
-  const r = Math.round(v);
-  return minus(`${r > 0 ? "+" : ""}${r === 0 ? 0 : r}%`);
+  const text = m.unit === "percent" ? v.toFixed(0) : m.unit === "days" ? v.toFixed(1) : v.toFixed(2);
+  const zero = Number(text) === 0;
+  const plus = signed(m) && v > 0 && !zero ? "+" : "";
+  return minus(plus + (zero ? text.replace("-", "") : text)) + (m.unit === "percent" ? "%" : m.unit === "days" ? " days" : "");
 }
 
 export function className(i: number, m: Measure): string {
-  const f = (v: number) => (m.percent ? minus(`${v > 0 ? "+" : ""}${v}%`) : v.toFixed(1));
-  if (i === 0) return `Below ${f(m.breaks[0])}`;
-  if (i === m.breaks.length) return `${f(m.breaks[i - 1])} or more`;
-  return `${f(m.breaks[i - 1])} to ${f(m.breaks[i])}`;
+  const f = (v: number) => minus(`${signed(m) && v > 0 ? "+" : ""}${v}`) + (m.unit === "percent" ? "%" : "");
+  const tail = m.unit === "days" ? " days" : "";
+  if (i === 0) return `Below ${f(m.breaks[0])}${tail}`;
+  if (i === m.breaks.length) return `${f(m.breaks[i - 1])}${tail} or more`;
+  return `${f(m.breaks[i - 1])} to ${f(m.breaks[i])}${tail}`;
 }
 
 export function median(values: number[]): number {
@@ -57,9 +97,18 @@ export function median(values: number[]): number {
   return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
 }
 
-/** Larger is worse, whichever measure is shown. */
-export function badness(v: number, m: Measure): number {
-  return m.percent ? Math.abs(v) : -v;
+/** Distance from a perfect simulation: larger is worse, whichever measure is shown. */
+export const badness = (v: number, m: Measure): number => Math.abs(v - m.best);
+
+export function quantile(sorted: number[], q: number): number {
+  const at = q * (sorted.length - 1), i = Math.floor(at);
+  return sorted[i] + (at - i) * ((sorted[i + 1] ?? sorted[i]) - sorted[i]);
+}
+
+/** Percentage of the other values that are further from perfect than this one. */
+export function betterThan(v: number, all: number[], m: Measure): number {
+  if (all.length < 2) return 0;
+  return Math.round((100 * all.filter((x) => badness(x, m) > badness(v, m)).length) / (all.length - 1));
 }
 
 /** Flow exceeded on each of the given percentages of days. */
