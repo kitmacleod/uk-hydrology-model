@@ -1,0 +1,27 @@
+---
+title: "How the work was done"
+---
+
+## Who did what
+
+Kit set the goals, made the main decisions and merged each change. Claude, an AI model made by Anthropic, researched the options, wrote the code and these pages, and ran the experiments. Several Claude sessions worked side by side, on the models, the website, the live run and the documentation.
+
+Nobody has independently reviewed the code or the results yet, so treat them as provisional.
+
+## Safeguards that proved useful
+
+- **Fixed years for each purpose.** Models are fitted on 1988–1997. Choices between versions are made on 1975–1980. The test years, 1998–2008, are scored once for each chosen version. Later years are locked, and the code refuses to open them by accident.
+- **Checking the data on arrival.** Every downloaded file is compared with its published checksum.
+- **Checking the model's water balance.** Tests confirm that water going in equals water coming out plus water stored.
+- **Re-running before publishing.** The website's data step runs the model again and stops if the scores differ from the stored ones.
+- **Writing down decisions.** Each choice that would be costly to reverse has a [record](adr/README.md) with the alternatives.
+
+## Mistakes in our own process
+
+- **We quoted the flattering score.** The website gave ungauged rivers 0.75, from the easier test, after we had decided to quote only the harder one. This is why scores in the documentation are now generated from the results, not typed.
+- **"Baseflow index" meant two things.** The result note and the website used different published versions without saying so. We found it while writing these pages.
+- **The AWS instructions were out of date.** Claude's first steps were for an older kind of account and did not match Kit's screen. Checking the current AWS guides first would have saved time.
+- **A region was drawn wrongly at first.** Anglesey was put with Scotland in the regional test, because its number is out of order. It was fixed before any score was published.
+- **Parallel work collided.** Two sessions gave out the same decision numbers within a minute of each other, and three changes edited the same list. The list is now generated, and changelog entries are separate files.
+
+Details: [documentation and versions](adr/0014-documentation-and-versions.md).

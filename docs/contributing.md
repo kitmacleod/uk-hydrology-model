@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | How the models work now, and how well | [methods.md](methods.md) | Yes |
 | Results of one experiment | [results/](results) | Dated. The main tables follow `results/*.csv` |
+| What was tried and learned, including what failed | [tried.qmd](tried.qmd) and the pages beside it | Yes. Scores and figures are calculated when the site is built |
 | Why something was chosen | [adr/](adr/README.md) | Dated. A changed decision gets a new record |
 | What changed, and when | [CHANGELOG.md](../CHANGELOG.md) | Yes |
 
@@ -21,6 +22,8 @@
 | `added` | There is something new |
 | `changed` | Something works differently, but flows stay the same |
 | `fixed` | A fault is corrected, but flows stay the same |
+
+4. **Log what you tried** in `docs/tried.qmd`, including what you dropped, with its number. Mark it † if the output was not kept. If it changes the story, update the page it belongs to.
 
 The `test` workflow fails if a generated part is stale or a note is missing.
 

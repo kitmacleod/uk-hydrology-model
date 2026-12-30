@@ -1,0 +1,70 @@
+---
+title: "Gauged rivers"
+---
+
+```{python}
+from _common import *
+```
+
+The first step was the easiest version of the problem: rivers with a flow record, on past data, one day at a time. If the model failed here, nothing harder would work.
+
+## A simple model does well
+
+HBV was fitted separately to each catchment on 1988–1997, then judged on 1998–2008.
+
+```{python}
+#| label: fig-local
+#| fig-cap: "Test scores of HBV fitted to each catchment, 1998–2008. Each bar counts catchments. The few that score below 0 are counted in the first bar."
+#| fig-alt: "Histogram of NSE by catchment. Most catchments score between 0.7 and 0.9."
+d = docs.scores("hbv_local").nse.dropna()
+fig, ax = plt.subplots(figsize=(6.5, 3.2))
+ax.hist(d.clip(lower=-0.05), bins=np.arange(-0.1, 1.01, 0.05), color=LEARNED, edgecolor="white")
+ax.axvline(d.median(), color=CALIBRATED, lw=1.5, ls="--")
+ax.annotate(f"Median {d.median():.2f}", (0.8, 1), xycoords=("data", "axes fraction"),
+            xytext=(-6, -2), textcoords="offset points", ha="right", va="top")
+ax.set_xticks([-0.025, 0.2, 0.4, 0.6, 0.8, 1], ["< 0", "0.2", "0.4", "0.6", "0.8", "1"])
+ax.set(xlabel="NSE (1 is a perfect match)", ylabel=f"Catchments (of {len(d)})")
+plt.show()
+```
+
+Published work gives some context. [Lees et al. (2021)](https://hess.copernicus.org/articles/25/5517/2021/) report about 0.78 to 0.81 for four other conceptual models and 0.88 for a machine-learning model. That is only a rough comparison, because they scored 518 catchments, not the same set as ours.
+
+## What we learned
+
+**High flows come out too low, and low flows too high.** The typical yearly peak is `{python} docs.percent(-docs.scores("hbv_local").peak_error.median())` too low, and flow on the driest days is `{python} docs.percent(docs.scores("hbv_local").low_flow_bias.median())` too high. One overall score hides this, so every model is now judged on [a scorecard of 13 measures](adr/0015-scorecard.md).
+
+**The fit is settled.** On eight catchments, three times as many steps or a different random seed barely changed the scores †. More computing would not help. Better inputs or a different model might.
+
+**Some catchments cannot balance.** The model scores below zero in `{python} below_zero("hbv_local")` catchments. At Costa Beck and Elmswell Beck in Yorkshire, measured river flow is nearly three times the rain that falls on the catchment, so water must arrive underground from elsewhere. We let groundwater enter or leave in the model, but not that much.
+
+**One planned setting was unsafe.** The range first planned for groundwater gains could have let one of the model's stores grow for ever. Gains are now capped at half of what drains from it.
+
+**The data needed care too.** Two rows of the published attribute tables contain stray commas that break an ordinary file reader. Dropping them would have quietly lost two catchments, so the loader repairs them.
+
+## Two models are a little better than one
+
+HBV turns rain into flow through a chain of stores. TOPMODEL starts from the shape of the land: low, gently sloping ground saturates first, and rain falling there runs straight off. We fitted it in the same way, on the same catchments and years.
+
+On its own it scores `{python} nse("topmodel_local")`, against `{python} nse("hbv_local")` for HBV, with 8 fitted parameters instead of 14. A plain average of the two flows scores `{python} nse("hbv_topmodel_mean")`. The average beats HBV in `{python} share_beating("hbv_topmodel_mean", "hbv_local")` of catchments, and beats both models in `{python} share_beating("hbv_topmodel_mean", "hbv_local", "topmodel_local")`. The gain is steady but small.
+
+**It did not fix the peaks.** The typical yearly peak is still `{python} docs.percent(-docs.scores("topmodel_local").peak_error.median())` too low in TOPMODEL and `{python} docs.percent(-docs.scores("hbv_topmodel_mean").peak_error.median())` too low in the average.
+
+**We don't yet know why it works.** We have not tested how much the terrain data itself helps, compared with giving every catchment the same terrain.
+
+## Each model is better at different times
+
+![Share of catchments where TOPMODEL has the smaller error, by season, wetness and whether flow is rising or falling.](results/figures/who-is-better.png)
+
+**TOPMODEL does best in winter and after wet weather. HBV does best when dry ground is wetting up.** In the test years, TOPMODEL has the smaller error in `{python} topmodel_wins("season", "winter")` of catchments in winter, but only `{python} topmodel_wins("season", "autumn")` in autumn. That fits the theory, because TOPMODEL assumes the whole hillslope is connected. We have not shown that this is the cause.
+
+**A better score is not always for the right reason.** HBV scores better in drier catchments, yet after rain its flow falls away in the wrong pattern there. TOPMODEL is closer to the measured pattern.
+
+**Flow alone cannot pin down every parameter.** In the typical near-natural catchment, the flow record narrows down about `{python} identified("topmodel")` TOPMODEL parameters and `{python} identified("hbv")` HBV ones. The snow parameters are not pinned down in either model. The next step suggested is to remove parameters before adding any.
+
+**One explanation was ruled out.** TOPMODEL gives too much flow in autumn. We thought its soil might dry too little in summer, but letting it dry faster made autumn worse †.
+
+## What was not done
+
+We planned to check our HBV against someone else's version. The download was blocked by the coding session's safety checks and not retried. Our own tests show that the model neither creates nor loses water, but an independent check is still missing. The same is true of our TOPMODEL.
+
+Details: result notes for [HBV](results/hbv-local.md), [TOPMODEL](results/topmodel-local.md), and the [comparison of the two](results/compare-models.md), decision records [0008](adr/0008-hbv-structure-and-calibration.md) and [0012](adr/0012-topmodel-type-model.md).

@@ -20,6 +20,7 @@ import optax
 import pandas as pd
 import xarray as xr
 
+from ukhydro import __version__
 from ukhydro import calibrate as cal
 from ukhydro import camels, geology, hbv
 from ukhydro.protocol import PERIODS, folds, regions
@@ -201,7 +202,8 @@ def main() -> None:
         ap.error(f"--only must be one of {', '.join(pieces)}")
 
     def save(name, split, sims):
-        sims.attrs = {"model": name, "split": split, "git_commit": cal.git_commit()}
+        sims.attrs = {"model": name, "split": split, "git_commit": cal.git_commit(),
+                      "version": __version__}
         sims.to_netcdf(args.out / f"{name}_{split}.nc")
         cal.score(sims, args.root).to_csv(args.out / f"{name}_{split}_scores.csv", float_format="%.4f")
 

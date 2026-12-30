@@ -1,0 +1,52 @@
+name: deploy live run
+# Puts the model code from main into the daily AWS job, then runs it once to check it.
+# Needs the current infra/bootstrap.yaml to have been applied (docs/aws-setup.md).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/ukhydro/**
+      - infra/package-live.sh
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/deploy-live.yml
+permissions:
+  contents: read
+  id-token: write
+concurrency: deploy-live
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BUCKET: uk-hydrology-databucket-2xbx8bexvkxs
+      FUNCTION: uk-hydrology-live
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: infra/package-live.sh "$GITHUB_SHA"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::390721918563:role/uk-hydrology-GitHubRole-diGaEUpczl2r
+          aws-region: eu-west-2
+      - name: Deploy
+        run: |
+          aws s3 cp --only-show-errors live.zip "s3://$BUCKET/code/live.zip"
+          aws lambda update-function-code --function-name "$FUNCTION" \
+            --s3-bucket "$BUCKET" --s3-key code/live.zip --query CodeSize
+          aws lambda wait function-updated --function-name "$FUNCTION"
+      - name: Run it and show the result
+        # The first run has about three months of weather to read, which may take a second go.
+        run: |
+          for attempt in 1 2 3; do
+            error=$(aws lambda invoke --function-name "$FUNCTION" --cli-read-timeout 910 \
+              --query FunctionError --output text result.json)
+            cat result.json; echo
+            if [ "$error" = None ]; then
+              cat result.json >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          exit 1

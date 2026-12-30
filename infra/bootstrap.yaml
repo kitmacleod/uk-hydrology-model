@@ -1,13 +1,13 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   First-time setup for uk-hydrology-model: a private data bucket, a spending
-  alert, a job that archives MOGREPS-UK rain and snow, and a role that
-  GitHub Actions can use without stored keys.
+  alert, a job that archives MOGREPS-UK rain and snow, a daily job that runs
+  the model, and a role that GitHub Actions can use without stored keys.
 
 Parameters:
   AlertEmail:
     Type: String
-    Description: Address for spending alerts and archive failures
+    Description: Address for spending alerts and job failures
   MonthlyBudgetUSD:
     Type: Number
     Default: 10
@@ -244,6 +244,95 @@ Resources:
       AlarmActions:
         - !Ref Alerts
 
+  LiveRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: live-files
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt DataBucket.Arn
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource: !Sub "${DataBucket.Arn}/live/*"
+
+  LiveLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-live"
+      RetentionInDays: 30
+
+  Live:
+    Type: AWS::Lambda::Function
+    DependsOn: LiveLogs
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-live"
+      Description: Runs the model once a day on live weather
+      Runtime: python3.13
+      Architectures: [x86_64]
+      Handler: ukhydro.live.handler
+      Role: !GetAtt LiveRole.Arn
+      Timeout: 900
+      MemorySize: 1769 # the least that gives a full processor
+      Environment:
+        Variables:
+          BUCKET: !Ref DataBucket
+      Code:
+        # A stand-in. The "deploy live run" workflow replaces it from the main branch.
+        ZipFile: |
+          raise RuntimeError("The model code has not been deployed yet")
+
+  LiveSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Run the model daily, after the weather day ends at 09:00 UTC
+      ScheduleExpression: cron(30 10 * * ? *)
+      Targets:
+        - Id: live
+          Arn: !GetAtt Live.Arn
+
+  LivePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Live
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt LiveSchedule.Arn
+
+  LiveAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: The daily model run has failed or has not run in the last day
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref Live
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: breaching
+      AlarmActions:
+        - !Ref Alerts
+
   GitHubProvider:
     Type: AWS::IAM::OIDCProvider
     Properties:
@@ -281,6 +370,17 @@ Resources:
                   - s3:PutObject
                   - s3:DeleteObject
                 Resource: !Sub "${DataBucket.Arn}/*"
+        - PolicyName: deploy-live-run
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:UpdateFunctionCode
+                  - lambda:GetFunction
+                  - lambda:GetFunctionConfiguration
+                  - lambda:InvokeFunction
+                Resource: !GetAtt Live.Arn
 
 Outputs:
   BucketName:
