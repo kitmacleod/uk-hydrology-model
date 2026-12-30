@@ -1,0 +1,126 @@
+---
+title: "The work so far, in one read"
+---
+
+```{python}
+from _common import *
+```
+
+This is one account of the work done between 24 and 30 December 2026. It is written for someone who knows hydrology but has not used these models closely. Modelling is paused here so that the results can be read and questioned.
+
+## In short
+
+- **Where there is a gauge, two simple daily models do well.** Median NSE in test years they never saw is `{python} nse("hbv_local")` for HBV and `{python} nse("topmodel_local")` for TOPMODEL.
+- **Where there is no gauge, HBV still works in most catchments.** With whole regions left out, median NSE is `{python} nse("hbv_ungauged_region_averaged")`. Groundwater rivers are the main failure.
+- **HBV has now run on AWS with live weather.** Its flows are less accurate than on past weather, partly because forecast rain differs from measured rain.
+- **The weaknesses are as informative as the scores.** Yearly peaks are about a fifth too low, and several parameters cannot be learned from flow alone.
+
+## What was built
+
+The aim is an hourly, near-real-time ensemble for the UK, built on open data. We started with an easier problem that can be checked against published work: daily flow, on past data, in catchments with a gauge.
+
+The data are from CAMELS-GB v2, which covers 671 catchments in Great Britain. We used the 620 with enough flow in the fitting years. Each is treated as one unit, with average rain, temperature and evaporation.
+
+| Part | What it does | State |
+| --- | --- | --- |
+| HBV | Snow, soil and two groundwater stores, with 14 fitted parameters | Tested with and without gauges |
+| TOPMODEL | Runoff from ground that saturates, set by the shape of the land, with 8 fitted parameters | Tested with gauges only |
+| Learned parameters | Small neural networks that set HBV's parameters from catchment attributes | Tested by leaving out whole regions |
+| Live run | HBV each day on Met Office forecast weather, compared with live gauges | First ran on 30 December 2026 |
+
+We wrote both models from the published equations. Neither has been checked against someone else's version.
+
+## How far to trust the scores
+
+Each set of years has one job. Models were fitted on 1988–1997. Choices between versions were made on 1975–1980. Scores come from 1998–2008. The years from 2009 to 2022 stay unopened for a final test.
+
+This matters because it is easy to flatter a model. Our first test for ungauged rivers left out random catchments, and gave `{python} nse("hbv_ungauged")`. Most of those catchments had a neighbour in the training set. Leaving out whole regions gave `{python} nse("hbv_ungauged_region")` for the same model, and that is the kind of score we now quote.
+
+## Rivers with a gauge
+
+```{python}
+Markdown(docs.model_scores())
+```
+
+**The two models are close, and their plain average is slightly better.** The average beats both models in `{python} share_beating("hbv_topmodel_mean", "hbv_local", "topmodel_local")` of catchments, but adds only about 0.01 to the median NSE.
+
+**Neither model solves the peaks.** That matters most for floods. The highest 2% of flows are much closer in volume, so it is the largest single days that get flattened. Daily data cannot say how much of this is timing within the day.
+
+### What the comparison taught us
+
+The overall scores hide real differences between the models:
+
+- **TOPMODEL is better in winter, HBV in autumn.** TOPMODEL has the smaller error in `{python} topmodel_wins("season", "winter")` of catchments in winter and `{python} topmodel_wins("season", "autumn")` in autumn. It assumes that the whole hillslope drains together. That is reasonable in a wet winter, and poor when dry ground is wetting up. The pattern fits this explanation but does not prove it.
+- **In wet, near-natural catchments they do equally well.** Median NSE is `{python} nse_near_natural("topmodel_local", "wet")` for TOPMODEL and `{python} nse_near_natural("hbv_local", "wet")` for HBV, though TOPMODEL has fewer parameters.
+- **HBV can score well for the wrong reason.** Recessions show this best. When rain stops, flow *Q* falls at a rate close to *aQ^b^*. A simple linear store gives a *b* of 1:
+
+```{python}
+Markdown(docs.table(["Catchments", "Observed *b*", "HBV", "TOPMODEL"], recession_exponents()))
+```
+
+In dry catchments HBV has the better score but the wrong curve. TOPMODEL is closer everywhere, though neither matches the Chalk.
+
+### How many parameters can flow support?
+
+We ran 50,000 random parameter sets of each model for 132 near-natural catchments and kept those that did nearly as well as the best. This is the GLUE approach of Beven and Binley. In the typical catchment, flow narrows down about `{python} identified("topmodel")` parameters in TOPMODEL and `{python} identified("hbv")` in HBV. Hundreds of different sets do almost equally well, so **a single "best" set should not be read as a description of the catchment.**
+
+One warning applies to both models. Each has a parameter that lets groundwater leave or enter. It is well identified in TOPMODEL, but it closes the water balance, so it can also soak up errors in rain, evaporation or flow.
+
+## Rivers without a gauge
+
+The standard answer is to borrow parameters from the nearest gauge. With that gauge outside the region, this scores `{python} nse("hbv_nearest_region")`. Networks that learn the link between catchment attributes and parameters score `{python} nse("hbv_ungauged_region_averaged")`.
+
+**The most useful discovery was what the data left out.** The geology attributes in CAMELS-GB describe the surface layer, so Chalk under clay counts as having no groundwater. We added bedrock from a British Geological Survey map. Chalk rivers improved and some others got worse. Averaging networks with and without the bedrock beat either kind alone.
+
+**What is left is mostly a water-balance problem.** `{python} below_zero("hbv_ungauged_region_averaged")` catchments still score below zero. The Ver, Mimram and Chess come out far too wet, and the Itchen far too dry. Chalk groundwater crosses the surface divide, and attributes of the surface catchment cannot show that.
+
+## Running live
+
+The records we fitted to stop in 2019, so a live run needs other weather. Changing how evaporation is estimated cost almost nothing in past years. **Rain is the problem.** The Met Office's UK forecast model gave 18% more rain than was measured over our catchments in 2026 †.
+
+We scale the rain to measured totals in nine districts. Two checks show that one fixed correction is not enough, and they err in opposite directions:
+
+| Check | Correction used | Flow volume against measured † |
+| --- | --- | --- |
+| 2026, 212 gauges | From 2025 | 19% too high |
+| 7 October to 29 December 2026, 489 gauges | From the latest 12 months | 15% too low |
+
+The rain excess changes through the year. It was about 12% over the 12 months, but only 5% in October and 8% in November, so the live run took too much rain away. That explains part of the shortfall, and the rest is unexplained. Measured flows and recent rain totals are provisional.
+
+## What to be careful about
+
+- **Nobody has independently reviewed the code or the results.** Claude wrote both.
+- **Scores are medians.** A single river can be far better or worse, and the [map](../index.html) shows each one for HBV.
+- **People's use of water is not modelled.** Calibration can hide abstractions, discharges and reservoirs inside the parameters.
+- **We have not shown that TOPMODEL's terrain data helps.** It has not been compared with giving every catchment the same terrain.
+- **Neighbouring catchments are not independent,** so small differences between models mean little.
+
+## Where it could go next
+
+No more modelling is planned for now. When it restarts, the next models will probably be the GR family from INRAE, in the R package [airGR](https://hydrogr.github.io/airGR/). It has daily models with four to six parameters, hourly ones with four or five, and an optional snow model. Such small models would suit what we found about how few parameters flow can support. Nothing has been done on this yet.
+
+The work so far also points to these:
+
+1. **Update the live rain correction each month, and blend in weather radar.** Both are on hold.
+2. **Take parameters out before adding any,** starting with the snow parameters.
+3. **Look again at how dry ground wets up in autumn.** In TOPMODEL, that could mean letting only part of the hillslope connect.
+4. **Move to hourly data** to judge peaks properly.
+5. **Bring in groundwater boundaries or nearby gauges** for Chalk rivers.
+
+### Questions where your judgement would help
+
+- Is flood peak, low flow or water balance the priority? The best model depends on the answer.
+- Do the autumn and recession results match what you have seen in British catchments?
+- How should catchments that gain or lose groundwater be treated: modelled, corrected or set aside?
+
+## Reading further
+
+Each part has its own page, and each can be read alone:
+
+1. [Gauged rivers](gauged.qmd), then [the full comparison of HBV and TOPMODEL](results/compare-models.md)
+2. [Ungauged rivers](ungauged.qmd)
+3. [Going live](live.qmd)
+4. [Everything we tried](tried.qmd), including what was dropped
+5. [How the work was done](working.qmd), including our mistakes
+
+[Methods](methods.md) gives the equations' sources, every parameter range and the data. † marks numbers from runs whose output was not kept.

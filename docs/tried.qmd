@@ -44,6 +44,7 @@ One line for each thing tried, including what was dropped or never finished. NSE
 | HadUK-Grid rain in place of CEH-GEAR, without refitting | NSE changes by −0.004, or −0.002 after matching rainfall totals † | **Kept** as the bridge towards today |
 | Met Office forecast rain (UKV) as it comes | Too heavy: median NSE 0.58 and flows 37% too high in 2026 † | **Dropped** |
 | The same rain, scaled to measured totals in nine districts | NSE 0.70, but flows still 19% too high with factors from the year before † | **Kept**, with factors from the latest 12 months |
+| Those latest factors in the first live run | Flows 15% too low from October to December, because the excess of rain was smaller then † | Monthly updates **on hold** |
 | Averaging forecast rain with weather radar | Best scores in a simplified run † | **Not used yet**: four times as many rain files |
 | Saving the model's stores each day and carrying on from them | One bad day would carry forward | **Not used**: each run starts again from fixed stores |
 | ERA5-Land weather | Refused until its licence is accepted | **Not used** |
@@ -54,8 +55,11 @@ One line for each thing tried, including what was dropped or never finished. NSE
 
 ## Still open
 
+Modelling is paused, so none of these is being worked on.
+
 | Not finished | What is missing |
 |:---------|:--------------------|
+| The GR models from INRAE, in the R package [airGR](https://hydrogr.github.io/airGR/) | Probably the next models to add. Not started |
 | What TOPMODEL's terrain data adds | A run with the same terrain for every catchment |
 | TOPMODEL for ungauged rivers | Learning its parameters from catchment attributes, as was done for HBV |
 | Checking our TOPMODEL against someone else's | Not started |

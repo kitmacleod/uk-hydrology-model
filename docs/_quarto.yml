@@ -4,6 +4,7 @@ project:
   execute-dir: project
   render:
     - index.qmd
+    - account.qmd
     - tried.qmd
     - gauged.qmd
     - ungauged.qmd
@@ -30,6 +31,7 @@ website:
     contents:
       - text: "Overview"
         href: index.qmd
+      - account.qmd
       - section: "What we tried and learned"
         contents:
           - tried.qmd

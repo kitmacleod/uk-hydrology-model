@@ -38,6 +38,21 @@ def topmodel_wins(kind: str, name: str, group: str = "all") -> str:
     return docs.percent(100 * d.better[kind, name, group, "topmodel"])
 
 
+def recession_exponents() -> list[list[str]]:
+    """Median exponent of falling flow by type of catchment, in the test years."""
+    d = pd.read_csv(docs.ROOT / "results/compare_test.csv").query("kind == 'recession exponent'")
+    d = d.set_index(["group", "model"])
+    names = {"wet": "Wet", "middling": "Middling", "dry": "Dry, not Chalk", "Chalk": "Chalk"}
+    return [[label, f"{d.observed[g, 'hbv']:.1f}", *(f"{d.simulated[g, m]:.1f}" for m in ("hbv", "topmodel"))]
+            for g, label in names.items()]
+
+
+def nse_near_natural(name: str, group: str) -> str:
+    """Median test NSE in one type of near-natural catchment."""
+    kind = pd.read_csv(docs.ROOT / "results/glue_topmodel.csv", dtype={"gauge_id": str}).set_index("gauge_id").group
+    return docs.number(docs.scores(name).nse.reindex(kind.index[kind == group]).median())
+
+
 def identified(model: str) -> str:
     """Parameters the flow record narrows down (distance over 0.2) in the median catchment."""
     d = pd.read_csv(docs.ROOT / f"results/glue_{model}.csv").filter(regex="^d_(?!.*_(half|twice)$)")

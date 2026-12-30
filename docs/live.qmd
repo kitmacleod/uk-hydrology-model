@@ -32,7 +32,11 @@ So each district's rain is scaled to the Met Office's measured totals. To test t
 | Forecast rain with 2025 factors | 0.70 | 19% too high |
 | Same rivers in 1998–2008, on past weather | 0.81 | |
 
-**Correcting the rain helped a lot, but old factors go stale.** Flows were still too high because the excess had grown since 2025. The live run uses the latest 12 months of measurements, and its factors need renewing every few months.
+**Correcting the rain helped a lot, but old factors go stale.** Flows were still too high because the excess had grown since 2025. So the live run was set up with factors from the latest 12 months.
+
+**The first live months came out too dry instead.** From 7 October to 29 December, the median flow volume was 15% below measured, over 489 live gauges †. The live correction assumes the average excess of the last 12 months, about 12%. The excess was only 5% in October and 8% in November, so too much rain was taken away. In an offline test on 212 gauges, adding 6% more rain to allow for that raised the volume from 6% too low to 1% too high. In England alone it was still 7% too low, so part of the shortfall is unexplained.
+
+**One fixed factor is not good enough, because the bias changes through the year.** Updating it each month is on hold while modelling is paused.
 
 **Radar is the next thing to try.** Averaging forecast rain with weather radar scored better still in a simplified run, but needs four times as many files.
 
@@ -49,6 +53,8 @@ These scores are provisional. So are the live flow values and the latest rain to
 | River gauges, Wales | Not used: they need a registered key |
 
 **Archive first, analyse later.** The ensemble archive was the first thing set up on AWS, because every day of delay lost a day of forecasts for good.
+
+**Live flows arrive late.** On the evening of 30 December, 139 of 522 gauges had a value for the day before, and 489 had one for three days before.
 
 ## A run that repairs itself
 
