@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from ukhydro import calibrate as c
-from ukhydro import camels, hbv, metrics
+from ukhydro import camels, hbv, metrics, terrain, topmodel
 
 TRUE = dict(tt=0.3, cfmax=3.0, cfr=0.05, cwh=0.1, fc=250.0, lp=0.7, beta=2.5, perc=1.2, uzl=15.0,
             k0=0.4, k1=0.12, k2=0.02, maxbas=2.5, gw_loss=0.05)
@@ -81,3 +81,19 @@ def test_too_little_training_flow_is_refused(root):
     df.to_csv(path)
     with pytest.raises(ValueError, match="1001"):
         c.calibrate(["1001"], seed=0, root=root, starts=2, steps=2)
+
+
+def test_topmodel_uses_each_catchments_own_index(root):
+    with pytest.raises(FileNotFoundError):
+        c.calibrate(["1001"], seed=0, root=root, starts=2, steps=2, model="topmodel")
+    share = {g: np.exp(-terrain.STEPS / 2) * top for g, top in (("1001", 0.2), ("1002", 0.6))}
+    (root / terrain.FILE).parent.mkdir()
+    pd.DataFrame([{"gauge_id": g, "ti_mean": 8.0} | {f"above_{x:g}": v for x, v in zip(terrain.STEPS, s)}
+                  for g, s in share.items()]).to_csv(root / terrain.FILE, index=False)
+    table, sims = c.calibrate(["1002", "1001"], seed=0, root=root, starts=2, steps=2, model="topmodel")
+    assert set(topmodel.PARAMS) <= set(table.columns)
+    dates = pd.date_range("1970-10-01", "2008-12-31")
+    w = weather(pd.date_range("1970-10-01", "2010-12-31"), seed=2)
+    params = {k: jnp.asarray(table.loc["1002", k]) for k in topmodel.PARAMS}
+    own, _ = topmodel.simulate(params, *(x[:len(dates)] for x in w), share["1002"])
+    np.testing.assert_allclose(sims.q_sim.sel(gauge_id="1002"), own, rtol=0.01, atol=0.01)
