@@ -12,6 +12,8 @@ export interface Catchment {
   bfi: number | null;
   urban: number | null;
   reservoirs: number | null;
+  /** In the UK Benchmark Network: flow is close to natural. */
+  natural: boolean;
   /** The rest is absent where the model was not fitted. */
   shard?: number;
   scores?: Record<Period, (number | null)[]>;
@@ -20,6 +22,8 @@ export interface Catchment {
 }
 
 export interface Meta {
+  /** Of the code that made the data. */
+  version: string;
   start: string;
   days: number;
   series: string[];

@@ -8,6 +8,7 @@ lines `<!-- generated: NAME -->` and `<!-- end -->` is replaced by the output of
 """
 import argparse
 import inspect
+import json
 import re
 import sys
 from datetime import date
@@ -67,6 +68,31 @@ def local_scores() -> str:
     periods = {"Train": "train", "Validation": "validation", "Test": "test"}
     return by_measure("Median", {k: scores(LOCAL, p) for k, p in periods.items()},
                       [COUNT, NSE, KGE, BIAS, PEAK, LOW])
+
+
+def natural_catchments() -> set[str]:
+    """Gauges in the UK Benchmark Network, from the website's copy of the CAMELS-GB flag."""
+    site = json.loads((ROOT / "site/public/data/catchments.json").read_text())
+    return {c["id"] for c in site["catchments"] if c["natural"]}
+
+
+def local_scorecard() -> str:
+    """The measures that the main table leaves out."""
+    df = scores(LOCAL)
+    natural = df.index.isin(natural_catchments())
+    middle = lambda label, column, show: (label, lambda d: show(d[column].median()))
+    return by_measure("Test medians", {"All": df, "Near-natural": df[natural], "Other": df[~natural]}, [
+        COUNT,
+        middle("KGE: timing (correlation)", "kge_r", number),
+        middle("KGE: variability ratio", "kge_alpha", number),
+        middle("KGE: volume ratio", "kge_beta", number),
+        middle("NSE of log flow", "log_nse", number),
+        middle("Highest 2% of flows, error", "fdc_high", percent),
+        middle("Slope of flow duration curve, error", "fdc_mid", percent),
+        middle("Lowest 30% of flows, error", "fdc_low", percent),
+        middle("Baseflow index, error", "bfi_error", lambda x: f"{x:.3f}"),
+        middle("Yearly peak timing, days out", "peak_timing", lambda x: f"{x:.1f}"),
+    ])
 
 
 def regional_scores() -> str:
@@ -150,6 +176,7 @@ BLOCKS = {
     "settings": settings,
     "summary-scores": summary_scores,
     "hbv-local-scores": local_scores,
+    "hbv-local-scorecard": local_scorecard,
     "hbv-regional-scores": regional_scores,
     "hbv-region-scores": region_scores,
     "hbv-averaged-scores": averaged_scores,
