@@ -19,7 +19,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       BUCKET: uk-hydrology-databucket-2xbx8bexvkxs
       FUNCTION: uk-hydrology-live
@@ -37,9 +37,16 @@ jobs:
           aws lambda update-function-code --function-name "$FUNCTION" \
             --s3-bucket "$BUCKET" --s3-key code/live.zip --query CodeSize
           aws lambda wait function-updated --function-name "$FUNCTION"
-      - name: Run once and show the result
+      - name: Run it and show the result
+        # The first run has about three months of weather to read, which may take a second go.
         run: |
-          aws lambda invoke --function-name "$FUNCTION" --cli-read-timeout 910 \
-            --query FunctionError --output text result.json | tee error.txt
-          tee -a "$GITHUB_STEP_SUMMARY" < result.json
-          grep -q None error.txt
+          for attempt in 1 2 3; do
+            error=$(aws lambda invoke --function-name "$FUNCTION" --cli-read-timeout 910 \
+              --query FunctionError --output text result.json)
+            cat result.json; echo
+            if [ "$error" = None ]; then
+              cat result.json >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          exit 1
