@@ -131,6 +131,12 @@ The two models where there is a gauge, and their plain average ([more](results/t
 
 <!-- end -->
 
+## The daily live run
+
+This is built but not yet running on AWS. Once a day it reads the past day's rain and temperature from the Met Office's UKV forecasts and runs HBV for the calibrated catchments. UKV gives more rain than gauges measure, so its rain is scaled to the Met Office's measured district totals. Evaporation is estimated from temperature. Flows are compared with live gauges in England and Scotland, whose values are provisional.
+
+Live flows are less accurate than the scores above: see [the 2026 check](results/live-inputs.md). The design is in [decision record 0013](adr/0013-daily-live-run-on-aws.md).
+
 ## Known weaknesses
 
 - Yearly peaks are usually too low, and low flows too high.
