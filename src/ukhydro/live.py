@@ -21,6 +21,8 @@ from ukhydro import gauges, hbv, pet, ukv
 SETUP = Path(__file__).with_name("live_setup.npz")  # written by ukhydro.live_setup
 BUILD = Path(__file__).with_name("build.json")  # written when the job is packaged
 WEATHER, LATEST = "live/weather.npz", "live/latest.json"
+LAYOUT = 1  # raise when latest.json changes in a way that readers must know about
+PUBLISH = 90  # days in latest.json; the full weather record stays in weather.npz
 RECHECK = 10  # days of measured flow to fetch again, because values are revised
 CHUNK = 31  # days of measured flow in one request
 SPARE = 180  # seconds kept back: longer than one flow request with its retry, then the model
@@ -130,10 +132,12 @@ def simulate(kept, setup) -> np.ndarray:
 def report(kept, setup, flow, now: datetime, notes: list[str]) -> dict:
     """What the website reads. Flows are in mm/day; multiply by area / 86.4 for m3/s."""
     tidy = lambda x: [None if np.isnan(v) else float(f"{v:.3g}") for v in x.tolist()]
-    skip = hbv.MAX_ROUTING_DAYS - 1  # routed flow is only approximate at the very start
+    # Routed flow is only approximate at the very start.
+    skip = max(hbv.MAX_ROUTING_DAYS - 1, len(kept["day"]) - PUBLISH)
     build = json.loads(BUILD.read_text()) if BUILD.exists() else {}
-    return {"model": "hbv_local", "version": version("ukhydro"), "commit": build.get("commit"),
+    return {"layout": LAYOUT, "model": "hbv_local", "version": version("ukhydro"), "commit": build.get("commit"),
             "made_at": now.isoformat(timespec="seconds"), "units": "mm/day",
+            "forecast_from": None,  # the first forecast day, once forecasts are added
             "days": [str(d) for d in kept["day"][skip:]], "notes": notes,
             "catchments": {g: {"simulated": tidy(flow[skip:, i]), "rain": tidy(kept["rain"][skip:, i])}
                            | ({"observed": tidy(kept["flow"][skip:, i])} if setup["measure"][i] else {})

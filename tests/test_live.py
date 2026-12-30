@@ -201,3 +201,13 @@ def test_gauge_lookup_takes_daily_mean_flow_only():
     station = {"nrfaStationID": 1001, "measures": [{"@id": f"http://x/{m}"} for m in (
         "a-temp-m-86400-C-qualified", "a-flow-max-86400-m3s-qualified", "a-flow-m-86400-m3s-qualified")]}
     assert live_setup.gauge_measures(["1001", "2001"], [station]) == ["a-flow-m-86400-m3s-qualified", ""]
+
+
+def test_only_recent_days_are_published(weather, monkeypatch):
+    monkeypatch.setattr(live, "PUBLISH", 2)
+    b = Bucket()
+    live.run(b, NOW, AMPLE, weather, flows, make_setup())
+    out = json.loads(b.files[live.LATEST])
+    assert out["days"] == ["2026-10-10", "2026-10-11"]
+    assert out["layout"] == 1 and out["forecast_from"] is None
+    assert all(len(c["simulated"]) == len(c["rain"]) == 2 for c in out["catchments"].values())
