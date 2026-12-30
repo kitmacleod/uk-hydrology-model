@@ -10,6 +10,8 @@ npm test
 npm run build    # writes ../_site
 ```
 
+The methods page is `../docs/methods.md`, turned into HTML by the build. The list of measures is added at its `<!-- site: measures -->` line.
+
 `public/data` is generated and committed, so building the site needs no download. After the HBV results change, from the repository root:
 
 ```

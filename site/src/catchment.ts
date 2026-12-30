@@ -1,8 +1,8 @@
 import type { Catchment, Flows, Meta } from "./data";
-import { PERIODS, loadFlows } from "./data";
+import { loadFlows } from "./data";
 import { DurationCurve, Hydrograph } from "./charts";
 import { $, html, render } from "./dom";
-import { MEASURES, PERIOD_NAMES, format, valueOf } from "./measures";
+import { catchmentCard } from "./scorecard";
 import { onThemeChange } from "./theme";
 
 const PARAMETERS: Record<string, string> = {
@@ -42,7 +42,7 @@ export async function showCatchment(panel: HTMLElement, m: Meta, c: Catchment): 
     ["Baseflow index", c.bfi?.toFixed(2) ?? "–"], ["Urban", whole(c.urban, "%")], ["Reservoirs", whole(c.reservoirs, "")]];
   const head = html`<a class="back" href="#map">All catchments</a>
     <h1>${c.name}</h1>
-    <p class="note">Gauge ${c.id}</p>
+    <p class="note">Gauge ${c.id}. ${c.natural ? "Near-natural: in the UK Benchmark Network, where people alter flow little." : "Not in the UK Benchmark Network of near-natural catchments, so abstractions, discharges or reservoirs may affect its flow."}</p>
     <dl class="facts">${facts.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`;
   if (!c.scores) {
     render(panel, html`${head}<p>The model was not fitted here. The gauge has flow on fewer than 80% of days in the training period, 1988 to 1997.</p>`);
@@ -66,12 +66,9 @@ export async function showCatchment(panel: HTMLElement, m: Meta, c: Catchment): 
     <div id="hydrograph" class="chart" tabindex="0" role="img" aria-label="Rain and daily flow in mm a day. Use the left and right arrow keys to read each day."></div>
     <p class="note">Rain hangs from the top. All values are in mm a day over the catchment.</p>
 
-    <h2>Scores</h2>
-    <div class="scroll"><table>
-      <thead><tr><th scope="col">Measure</th>${PERIODS.map((p) => { const [name, span] = PERIOD_NAMES[p].split(" "); return html`<th scope="col" class="num">${name}<br><span class="keep">${span}</span></th>`; })}</tr></thead>
-      <tbody>${MEASURES.map((x) => html`<tr><th scope="row">${x.name}</th>${PERIODS.map((p) => html`<td class="num">${format(valueOf(c, x, p), x)}</td>`)}</tr>`)}</tbody>
-    </table></div>
-    <p class="note">A dash means there is too little observed flow to score. The model was fitted on the training years only.</p>
+    <h2>Scorecard</h2>
+    ${catchmentCard(c, m.catchments)}
+    <p class="note">On each strip, right is a perfect match. The dot is this catchment, the bar is the middle half of all catchments and the line is their median. The model was fitted on the training years only, so judge it by the test years, 1998 to 2008. A dash means there is too little observed flow to score. <a href="#methods">What each measure means</a></p>
 
     <h2>How often each flow is exceeded</h2>
     <p class="readout" id="share"></p>

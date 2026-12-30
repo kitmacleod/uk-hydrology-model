@@ -11,6 +11,9 @@ export function html(parts: TemplateStringsArray, ...values: unknown[]): Safe {
   return new Safe(parts.reduce((out, part, i) => out + show(values[i - 1]) + part));
 }
 
+/** HTML from our own files, used as it is. */
+export const trusted = (text: string) => new Safe(text);
+
 export function render(el: Element, content: Safe): void {
   el.innerHTML = content.text;
 }

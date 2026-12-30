@@ -5,8 +5,9 @@ import { PERIODS, loadMeta } from "./data";
 import { closeCatchment, showCatchment } from "./catchment";
 import { $, html, render } from "./dom";
 import type { CatchmentMap } from "./map";
-import { MEASURES, PERIOD_NAMES, badness, className, classOf, format, median, valueOf } from "./measures";
+import { GROUPS, MEASURES, PERIOD_NAMES, badness, className, classOf, format, median, setColumns, valueOf } from "./measures";
 import { methods } from "./methods";
+import { modelCard, values } from "./scorecard";
 import { searchBox } from "./search";
 import { onThemeChange, ramp } from "./theme";
 
@@ -22,36 +23,46 @@ let selected: Catchment | null = null;
 let words = "";
 let sort = { by: "name", down: false };
 
-const scored = () => meta.catchments.flatMap((c) => {
+type Which = "all" | "natural" | "other";
+let which: Which = "all";
+const shown = () => meta.catchments.filter((c) => which === "all" || c.natural === (which === "natural"));
+
+const scored = () => shown().flatMap((c) => {
   const v = valueOf(c, measure, period);
   return v == null ? [] : [{ c, v }];
 });
 
 function drawMap(): void {
   const classes = new Map(scored().map(({ c, v }) => [c.id, classOf(v, measure.breaks)]));
-  map?.show({ percent: measure.percent, classes, only, selected: selected?.id ?? null });
+  map?.show({ steps: ramp(measure), classes, only, selected: selected?.id ?? null });
 }
 
-function headline(all: { v: number }[]): string {
-  const mid = median(all.map((x) => x.v));
-  if (measure.id === "nse" || measure.id === "kge") return `Half the catchments have ${measure.id === "nse" ? "an NSE" : "a KGE"} of ${format(mid, measure)} or more`;
-  const size = Math.abs(Math.round(mid));
-  const what = { pbias: "Total flow is", peak_error: "Yearly peaks are", low_flow_bias: "Low flows are" }[measure.id];
-  return size < 1 ? `${what} about right in the typical catchment` : `${what} ${size}% too ${mid < 0 ? "low" : "high"} in the typical catchment`;
+/** What the medians say about peaks, volume and low flows, in one sentence. */
+function headline(cs: Catchment[]): string {
+  const mid = (id: string) => median(values(cs, MEASURES.find((m) => m.id === id)!, period));
+  const say = (what: string, v: number) =>
+    Math.abs(v) < 5 ? `${what} about right` : `${what} ${Math.abs(v).toFixed(0)}% too ${v < 0 ? "low" : "high"}`;
+  return `In a typical catchment, ${say("total flow is", mid("pbias"))}, ${say("yearly peaks", mid("peak_error"))} and ${say("the driest days", mid("low_flow_bias"))}`;
 }
+
+const WHICH: Record<Which, string> = { all: "All catchments", natural: "Near-natural", other: "Other" };
 
 function drawOverview(): void {
   const all = scored();
   const counts = Array<number>(measure.breaks.length + 1).fill(0);
   for (const { v } of all) counts[classOf(v, measure.breaks)]++;
-  const most = Math.max(...counts), steps = ramp(measure.percent);
+  const most = Math.max(...counts), steps = ramp(measure);
   const worst = all.filter(({ v }) => only == null || classOf(v, measure.breaks) === only)
     .sort((a, b) => badness(b.v, measure) - badness(a.v, measure)).slice(0, 6);
   render($("#panel"), html`
-    <h1>${headline(all)}</h1>
-    <p>Daily river flow from an HBV model, checked against ${all.length} gauges for ${PERIOD_NAMES[period].replace(/^\w+ /, "")}${
+    <h1>${headline(shown())}</h1>
+    <p>Daily river flow from an HBV model, checked against ${values(shown(), MEASURES[0], period).length} gauges for ${PERIOD_NAMES[period].replace(/^\w+ /, "")}${
       period === "train" ? ", the years it was fitted on" : period === "validation" ? ", the years used to choose between fits" : ", years it was never fitted on"}.</p>
-    <h2>${measure.name}</h2>
+    <h2>Scorecard</h2>
+    <p class="note">No single measure shows how a model behaves. Choose one to colour the map.</p>
+    ${modelCard(meta.catchments, period, measure)}
+    <p class="note">Near-natural catchments are the ${meta.catchments.filter((c) => c.natural && c.scores).length} modelled ones in the UK Benchmark Network, where people alter flow little. The rest may be affected by abstractions, discharges or reservoirs, which the model does not represent.</p>
+    <h2>${measure.name}${which === "all" ? "" : `, ${WHICH[which].toLowerCase()} catchments`}</h2>
     <p class="note">${measure.explain}</p>
     <div class="classes" role="group" aria-label="Catchments in each class. Choose one to show it alone on the map.">
       ${counts.map((n, i) => html`<button type="button" data-class="${i}" aria-pressed="${only === i}">
@@ -65,7 +76,7 @@ function drawOverview(): void {
 }
 
 function drawTable(): void {
-  const list = meta.catchments.filter((c) => `${c.name} ${c.id}`.toLowerCase().includes(words.toLowerCase()));
+  const list = shown().filter((c) => `${c.name} ${c.id}`.toLowerCase().includes(words.toLowerCase()));
   const by = MEASURES.find((m) => m.id === sort.by);
   const key = (c: Catchment): string | number | null => (by ? valueOf(c, by, period) : sort.by === "area" ? c.area : c.name);
   list.sort((a, b) => {
@@ -86,6 +97,25 @@ function drawTable(): void {
 
 const periodOptions = () => PERIODS.map((p) => html`<option value="${p}">${PERIOD_NAMES[p]}</option>`);
 
+function setWhich(w: Which): void {
+  which = w;
+  document.querySelectorAll<HTMLSelectElement>("select[data-which]").forEach((s) => { s.value = w; });
+  only = null;
+  drawMap();
+  drawTable();
+  if (!selected) drawOverview();
+}
+
+const whichOptions = () => Object.entries(WHICH).map(([k, v]) => html`<option value="${k}">${v}</option>`);
+
+function setMeasure(id: string): void {
+  measure = MEASURES.find((m) => m.id === id)!;
+  $<HTMLSelectElement>("#measure").value = id;
+  only = null;
+  drawMap();
+  if (!selected) drawOverview();
+}
+
 function setPeriod(p: Period): void {
   period = p;
   document.querySelectorAll<HTMLSelectElement>("select[data-period]").forEach((s) => { s.value = p; });
@@ -97,19 +127,17 @@ function setPeriod(p: Period): void {
 
 function buildControls(): void {
   render($("#controls"), html`<div id="find"></div>
-    <div><label for="measure">Colour by</label><select id="measure">${MEASURES.map((m) => html`<option value="${m.id}">${m.name}</option>`)}</select></div>
-    <div><label for="period">Years</label><select id="period" data-period>${periodOptions()}</select></div>`);
+    <div><label for="measure">Colour by</label><select id="measure">${GROUPS.map((g) => html`<optgroup label="${g}">${
+      MEASURES.filter((m) => m.group === g).map((m) => html`<option value="${m.id}">${m.name}</option>`)}</optgroup>`)}</select></div>
+    <div><label for="period">Years</label><select id="period" data-period>${periodOptions()}</select></div>
+    <div><label for="which">Catchments</label><select id="which" data-which>${whichOptions()}</select></div>`);
   searchBox($("#find"), meta.catchments, (id) => { location.hash = `g${id}`; });
-  $<HTMLSelectElement>("#measure").onchange = (e) => {
-    measure = MEASURES.find((m) => m.id === (e.target as HTMLSelectElement).value)!;
-    only = null;
-    drawMap();
-    if (!selected) drawOverview();
-  };
+  $<HTMLSelectElement>("#measure").onchange = (e) => setMeasure((e.target as HTMLSelectElement).value);
 
   render($("#view-catchments"), html`<h1>All catchments</h1>
     <div class="row"><div><label for="words">Filter by name or gauge number</label><input id="words" type="search" autocomplete="off"></div>
-    <div><label for="period2">Years</label><select id="period2" data-period>${periodOptions()}</select></div></div>
+    <div><label for="period2">Years</label><select id="period2" data-period>${periodOptions()}</select></div>
+    <div><label for="which2">Catchments</label><select id="which2" data-which>${whichOptions()}</select></div></div>
     <p class="note" id="count" aria-live="polite"></p><div class="scroll" id="rows"></div>`);
   $<HTMLInputElement>("#words").oninput = (e) => { words = (e.target as HTMLInputElement).value.trim(); drawTable(); };
   $("#rows").addEventListener("click", (e) => {
@@ -123,9 +151,18 @@ function buildControls(): void {
   document.querySelectorAll<HTMLSelectElement>("select[data-period]").forEach((s) => {
     s.onchange = () => setPeriod(s.value as Period);
   });
+  document.querySelectorAll<HTMLSelectElement>("select[data-which]").forEach((s) => {
+    s.onchange = () => setWhich(s.value as Which);
+  });
 
   $("#panel").addEventListener("click", (e) => {
     const el = e.target as Element;
+    const id = el.closest<HTMLElement>("[data-measure]")?.dataset.measure;
+    if (id) {
+      setMeasure(id);
+      $(`[data-measure=${id}]`).focus({ preventScroll: true });
+      return;
+    }
     const k = el.closest<HTMLElement>("[data-class]")?.dataset.class;
     if (k == null && el.id !== "all") return;
     only = k == null || only === Number(k) ? null : Number(k);
@@ -172,6 +209,8 @@ async function start(): Promise<void> {
   shapes.catch(() => {}); // handled below, after the results are up
   try {
     meta = await loadMeta();
+    setColumns(meta.scores);
+    $("#version").textContent = ` Results from version ${meta.version} of the model code.`;
   } catch {
     render($("#panel"), html`<h1>The results did not load</h1><p>Check your connection, then <a href="">reload the page</a>.</p>`);
     return;
