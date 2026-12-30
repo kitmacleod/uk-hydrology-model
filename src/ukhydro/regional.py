@@ -21,7 +21,7 @@ import pandas as pd
 import xarray as xr
 
 from ukhydro import calibrate as cal
-from ukhydro import camels, hbv
+from ukhydro import camels, geology, hbv
 from ukhydro.protocol import PERIODS, folds, regions
 
 # Published attributes that do not depend on flow. Gauge coordinates are left out so that the
@@ -52,6 +52,8 @@ class Model:
 def attributes(root: Path, gauge_ids: list[str]) -> pd.DataFrame:
     """Network inputs. Climate is worked out from weather up to the end of training only."""
     out = camels.load_attributes(root).loc[gauge_ids, STATIC].astype(float)
+    bedrock = pd.read_csv(root / geology.FILE, dtype={"gauge_id": str}).set_index("gauge_id")
+    out = out.join(bedrock.loc[gauge_ids, geology.COLUMNS])
     out[LOGGED] = np.log(out[LOGGED].clip(lower=1e-3))
     rows = []
     for g in gauge_ids:
@@ -71,6 +73,7 @@ def _network(weights, x):
 
 
 def _scaled(model: Model, x: pd.DataFrame) -> jax.Array:
+    x = x[model.middle.index]  # the inputs this network was trained on
     z = (x.fillna(model.middle) - model.mean) / model.std
     return jnp.asarray(z.to_numpy(), jnp.float32)
 
@@ -80,13 +83,16 @@ def predict(model: Model, x: pd.DataFrame) -> dict[str, jax.Array]:
     return hbv.to_params(_network(model.weights, _scaled(model, x)))
 
 
-def fit(train_ids: list[str], seed: int, root: Path, steps: int = 1500, batch: int = 100) -> Model:
+def fit(train_ids: list[str], seed: int, root: Path, steps: int = 1500, batch: int = 100,
+        bedrock: bool = True) -> Model:
     """Train on the given catchments only.
 
     Fitted to 1988-1997 flow. The weights kept are those with the best median KGE over
     1975-1980, checked every 50 steps, on the training catchments with flow then.
     """
     x = attributes(root, train_ids)
+    if not bedrock:
+        x = x.drop(columns=geology.COLUMNS)
     middle = x.median()
     x = x.fillna(middle)
     std = x.std(ddof=0)
@@ -141,6 +147,14 @@ def fit(train_ids: list[str], seed: int, root: Path, steps: int = 1500, batch: i
     return model
 
 
+def fit_members(train_ids: list[str], members: int, seed: int, root: Path, **kw) -> list[Model]:
+    """Several networks to average, taking turns with and without the bedrock inputs.
+
+    The two kinds fail in different places, so together they beat either kind alone.
+    """
+    return [fit(train_ids, seed + m // 2, root, bedrock=m % 2 == 0, **kw) for m in range(members)]
+
+
 def nearest_donor(xy: pd.DataFrame, fold: dict[str, int], donors: list[str]) -> dict[str, str]:
     """For each gauge in `xy`, the closest donor gauge in a different fold."""
     pos = xy[["gauge_easting", "gauge_northing"]].astype(float)
@@ -161,12 +175,20 @@ def simulate(root: Path, gauge_ids: list[str], params: dict) -> xr.Dataset:
     return out
 
 
+def simulate_members(root: Path, gauge_ids: list[str], models: list[Model]) -> xr.Dataset:
+    """Mean flow of several trained networks."""
+    x = attributes(root, gauge_ids)
+    sims = [simulate(root, gauge_ids, predict(m, x)) for m in models]
+    return xr.concat(sims, "member").mean("member", keep_attrs=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("root", type=Path)
     ap.add_argument("local", type=Path, help="hbv_local_parameters.csv")
     ap.add_argument("out", type=Path)
     ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--members", type=int, default=4, help="networks trained and averaged")
     ap.add_argument("--groups", choices=["folds", "regions"], default="folds")
     ap.add_argument("--only", help="all, nearest or a group number: run one piece, so that "
                                    "pieces can run side by side")
@@ -178,8 +200,7 @@ def main() -> None:
     if args.only and args.only not in pieces:
         ap.error(f"--only must be one of {', '.join(pieces)}")
 
-    def save(name, split, gauges, params):
-        sims = simulate(args.root, gauges, params)
+    def save(name, split, sims):
         sims.attrs = {"model": name, "split": split, "git_commit": cal.git_commit()}
         sims.to_netcdf(args.out / f"{name}_{split}.nc")
         cal.score(sims, args.root).to_csv(args.out / f"{name}_{split}_scores.csv", float_format="%.4f")
@@ -189,14 +210,16 @@ def main() -> None:
             local = pd.read_csv(args.local, dtype={"gauge_id": str}).set_index("gauge_id")
             donor = nearest_donor(camels.load_attributes(args.root).loc[ids], fold, ids)
             table = local.loc[[donor[g] for g in ids]]
-            save("hbv_nearest", args.groups, ids, {k: table[k].to_numpy() for k in hbv.PARAMS})
+            params = {k: table[k].to_numpy() for k in hbv.PARAMS}
+            save("hbv_nearest", args.groups, simulate(args.root, ids, params))
             continue
         inside = ids if piece == "all" else [g for g in ids if fold[g] != int(piece)]
         scored = ids if piece == "all" else [g for g in ids if fold[g] == int(piece)]
-        model = fit(inside, args.seed, args.root)
-        print(f"{piece}: validation KGE {model.validation_kge:.3f} at step {model.steps}", flush=True)
+        models = fit_members(inside, args.members, args.seed, args.root)
+        for m in models:
+            print(f"{piece}: validation KGE {m.validation_kge:.3f} at step {m.steps}", flush=True)
         name, split = ("hbv_regional", "all") if piece == "all" else ("hbv_ungauged", f"{args.groups}{piece}")
-        save(name, split, scored, predict(model, attributes(args.root, scored)))
+        save(name, split, simulate_members(args.root, scored, models))
 
 
 if __name__ == "__main__":

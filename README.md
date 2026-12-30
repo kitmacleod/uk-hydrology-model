@@ -14,3 +14,4 @@ It starts with the 671 gauged catchments in CAMELS-GB v2 and extends to every ri
 This is a research project. It does not replace official flood warnings.
 
 Contains data supplied by UK Centre for Ecology & Hydrology.
+Contains British Geological Survey materials © UKRI, under the Open Government Licence.

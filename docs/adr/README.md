@@ -18,3 +18,4 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0008](0008-hbv-structure-and-calibration.md) | HBV structure and per-catchment calibration | Proposed |
 | [0009](0009-website.md) | A static TypeScript website | Proposed |
 | [0010](0010-learn-hbv-parameters-from-attributes.md) | Learn HBV parameters from catchment attributes | Proposed |
+| [0011](0011-bedrock-inputs-and-averaged-networks.md) | Add bedrock aquifers and average several networks | Proposed |

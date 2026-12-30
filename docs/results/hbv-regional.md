@@ -54,13 +54,39 @@ The groups above are random, so most held-out catchments have a trained neighbou
 
 Values are median test NSE with the region held out, except "Calibrated".
 
+## Bedrock inputs and averaged networks
+
+The failure above was mostly missing information: the published attributes hide Chalk that lies under clay. Adding bedrock shares and averaging four networks ([ADR 0011](../adr/0011-bedrock-inputs-and-averaged-networks.md)) gives, with whole regions held out:
+
+| Test medians, 615 catchments | One network, old inputs | Four networks, bedrock in two |
+| --- | --- | --- |
+| NSE | 0.73 | 0.76 |
+| KGE | 0.74 | 0.78 |
+| Catchments with NSE below 0 | 53 | 36 |
+| Error in yearly peak | -22% | -24% |
+| Bias on low-flow days | 30% | 36% |
+
+The gain in median NSE is 0.04 (95% interval 0.02 to 0.06, from resampling regions), and 72% of catchments improve.
+
+| Baseflow index | Catchments | One network, old inputs | Four networks, bedrock in two | Calibrated |
+| --- | --- | --- | --- | --- |
+| Up to 0.4 | 45 | 0.76 | 0.75 | 0.80 |
+| 0.4 to 0.6 | 357 | 0.77 | 0.79 | 0.84 |
+| 0.6 to 0.8 | 174 | 0.61 | 0.70 | 0.83 |
+| Above 0.8 | 39 | -0.65 | 0.13 | 0.81 |
+
+**Still failing:** 19 of the 39 catchments above a baseflow index of 0.8 score below zero. Most have the wrong volume of water: the Ver, Mimram and Chess are simulated about 70% to 145% too wet, and the Itchen about 80% too dry. Chalk groundwater crosses surface boundaries, which attributes of the surface catchment cannot show.
+
+The two sections above this one describe the first version.
+
 **Limits**
 - Catchments at the edge of a held-out region still have trained neighbours across the border.
-- One random seed was used for each run.
+- One random seed was used for each run of the first version, and two for each kind of network in the second.
 
 **Reproduce**
 ```
 uv run python -m ukhydro.regional data/camels_gb_v2 results/hbv_local_parameters.csv runs/regional
-uv run python -m ukhydro.regional data/camels_gb_v2 results/hbv_local_parameters.csv runs/regions --groups regions
+uv run python -m ukhydro.regional data/camels_gb_v2 results/hbv_local_parameters.csv runs/regions --groups regions --members 4
 ```
-Scores: [all catchments](../../results/hbv_regional_scores.csv), [held out](../../results/hbv_ungauged_scores.csv) (the five fold files joined), [nearest gauge](../../results/hbv_nearest_scores.csv), [region held out](../../results/hbv_ungauged_region_scores.csv), [nearest gauge outside the region](../../results/hbv_nearest_region_scores.csv).
+The bedrock shares come from the BGS map, once: `uv run python -m ukhydro.geology MAP.gpkg data/camels_gb_v2`. The first version is commit 2d9f117.
+Scores: [all catchments](../../results/hbv_regional_scores.csv), [held out](../../results/hbv_ungauged_scores.csv) (the five fold files joined), [nearest gauge](../../results/hbv_nearest_scores.csv), [region held out](../../results/hbv_ungauged_region_scores.csv), [region held out, averaged networks](../../results/hbv_ungauged_region_averaged_scores.csv), [nearest gauge outside the region](../../results/hbv_nearest_region_scores.csv).
