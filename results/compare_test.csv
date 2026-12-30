@@ -1,0 +1,141 @@
+kind,class,group,model,bias,error,share,simulated,observed,better,catchments
+phase,"falling, high",Chalk,hbv,-2.658,0.237,0.476,,,0.467,75
+phase,"falling, high",Chalk,topmodel,-1.361,0.233,0.449,,,0.533,75
+phase,"falling, high",all,hbv,2.528,0.149,0.365,,,0.532,615
+phase,"falling, high",all,topmodel,3.333,0.156,0.345,,,0.468,615
+phase,"falling, high",dry,hbv,0.039,0.184,0.411,,,0.678,149
+phase,"falling, high",dry,topmodel,2.241,0.201,0.352,,,0.322,149
+phase,"falling, high",middling,hbv,2.383,0.133,0.374,,,0.551,147
+phase,"falling, high",middling,topmodel,2.114,0.141,0.335,,,0.449,147
+phase,"falling, high",wet,hbv,6.318,0.128,0.333,,,0.451,244
+phase,"falling, high",wet,topmodel,6.305,0.122,0.328,,,0.549,244
+phase,"falling, low",Chalk,hbv,12.731,0.100,0.252,,,0.662,74
+phase,"falling, low",Chalk,topmodel,2.564,0.148,0.280,,,0.338,74
+phase,"falling, low",all,hbv,12.512,0.044,0.142,,,0.671,614
+phase,"falling, low",all,topmodel,3.531,0.058,0.177,,,0.329,614
+phase,"falling, low",dry,hbv,15.664,0.056,0.148,,,0.832,149
+phase,"falling, low",dry,topmodel,-1.049,0.095,0.201,,,0.168,149
+phase,"falling, low",middling,hbv,11.651,0.037,0.134,,,0.789,147
+phase,"falling, low",middling,topmodel,0.720,0.059,0.196,,,0.211,147
+phase,"falling, low",wet,hbv,11.275,0.036,0.133,,,0.504,244
+phase,"falling, low",wet,topmodel,7.887,0.036,0.136,,,0.496,244
+phase,rising,Chalk,hbv,-6.741,0.304,0.260,,,0.547,75
+phase,rising,Chalk,topmodel,-5.724,0.354,0.249,,,0.453,75
+phase,rising,all,hbv,-8.343,0.258,0.478,,,0.628,615
+phase,rising,all,topmodel,-7.173,0.286,0.488,,,0.372,615
+phase,rising,dry,hbv,-7.126,0.310,0.424,,,0.805,149
+phase,rising,dry,topmodel,-6.226,0.383,0.447,,,0.195,149
+phase,rising,middling,hbv,-8.225,0.258,0.478,,,0.687,147
+phase,rising,middling,topmodel,-7.526,0.311,0.471,,,0.313,147
+phase,rising,wet,hbv,-8.976,0.226,0.526,,,0.508,244
+phase,rising,wet,topmodel,-8.214,0.231,0.534,,,0.492,244
+rain response,dry,Chalk,hbv,,,,0.005,0.011,0.587,75
+rain response,dry,Chalk,topmodel,,,,0.019,0.011,0.413,75
+rain response,dry,all,hbv,,,,0.077,0.100,0.387,615
+rain response,dry,all,topmodel,,,,0.085,0.100,0.613,615
+rain response,dry,dry,hbv,,,,0.031,0.051,0.409,149
+rain response,dry,dry,topmodel,,,,0.048,0.051,0.591,149
+rain response,dry,middling,hbv,,,,0.059,0.082,0.313,147
+rain response,dry,middling,topmodel,,,,0.070,0.082,0.687,147
+rain response,dry,wet,hbv,,,,0.180,0.209,0.357,244
+rain response,dry,wet,topmodel,,,,0.187,0.209,0.643,244
+rain response,middling,Chalk,hbv,,,,0.024,0.030,0.480,75
+rain response,middling,Chalk,topmodel,,,,0.027,0.030,0.520,75
+rain response,middling,all,hbv,,,,0.173,0.193,0.545,615
+rain response,middling,all,topmodel,,,,0.162,0.193,0.455,615
+rain response,middling,dry,hbv,,,,0.135,0.153,0.597,149
+rain response,middling,dry,topmodel,,,,0.113,0.153,0.403,149
+rain response,middling,middling,hbv,,,,0.170,0.193,0.599,147
+rain response,middling,middling,topmodel,,,,0.158,0.193,0.401,147
+rain response,middling,wet,hbv,,,,0.221,0.241,0.500,244
+rain response,middling,wet,topmodel,,,,0.221,0.241,0.500,244
+rain response,wet,Chalk,hbv,,,,0.047,0.050,0.480,75
+rain response,wet,Chalk,topmodel,,,,0.044,0.050,0.520,75
+rain response,wet,all,hbv,,,,0.205,0.203,0.556,615
+rain response,wet,all,topmodel,,,,0.189,0.203,0.444,615
+rain response,wet,dry,hbv,,,,0.254,0.251,0.577,149
+rain response,wet,dry,topmodel,,,,0.208,0.251,0.423,149
+rain response,wet,middling,hbv,,,,0.236,0.231,0.578,147
+rain response,wet,middling,topmodel,,,,0.206,0.231,0.422,147
+rain response,wet,wet,hbv,,,,0.199,0.203,0.553,244
+rain response,wet,wet,topmodel,,,,0.193,0.203,0.447,244
+recession exponent,all,Chalk,hbv,,,,1.669,0.691,0.040,75
+recession exponent,all,Chalk,topmodel,,,,1.046,0.691,0.960,75
+recession exponent,all,all,hbv,,,,2.123,1.444,0.193,615
+recession exponent,all,all,topmodel,,,,1.570,1.444,0.807,615
+recession exponent,all,dry,hbv,,,,2.817,1.253,0.067,149
+recession exponent,all,dry,topmodel,,,,1.231,1.253,0.933,149
+recession exponent,all,middling,hbv,,,,2.030,1.445,0.238,147
+recession exponent,all,middling,topmodel,,,,1.488,1.445,0.762,147
+recession exponent,all,wet,hbv,,,,2.035,1.596,0.291,244
+recession exponent,all,wet,topmodel,,,,1.902,1.596,0.709,244
+season,autumn,Chalk,hbv,-0.218,0.191,0.229,,,0.693,75
+season,autumn,Chalk,topmodel,-4.320,0.244,0.270,,,0.307,75
+season,autumn,all,hbv,-0.567,0.145,0.273,,,0.715,615
+season,autumn,all,topmodel,5.002,0.175,0.291,,,0.285,615
+season,autumn,dry,hbv,-2.228,0.160,0.260,,,0.886,149
+season,autumn,dry,topmodel,3.409,0.246,0.294,,,0.114,149
+season,autumn,middling,hbv,-1.956,0.137,0.284,,,0.816,147
+season,autumn,middling,topmodel,6.529,0.175,0.300,,,0.184,147
+season,autumn,wet,hbv,1.265,0.133,0.281,,,0.557,244
+season,autumn,wet,topmodel,5.785,0.135,0.288,,,0.443,244
+season,spring,Chalk,hbv,-1.675,0.162,0.205,,,0.613,75
+season,spring,Chalk,topmodel,-6.540,0.179,0.203,,,0.387,75
+season,spring,all,hbv,-0.696,0.104,0.197,,,0.693,615
+season,spring,all,topmodel,-9.479,0.129,0.214,,,0.307,615
+season,spring,dry,hbv,2.839,0.123,0.196,,,0.826,149
+season,spring,dry,topmodel,-11.533,0.172,0.227,,,0.174,149
+season,spring,middling,hbv,1.060,0.097,0.197,,,0.721,147
+season,spring,middling,topmodel,-12.395,0.132,0.226,,,0.279,147
+season,spring,wet,hbv,-3.090,0.091,0.194,,,0.619,244
+season,spring,wet,topmodel,-8.000,0.095,0.204,,,0.381,244
+season,summer,Chalk,hbv,13.115,0.148,0.215,,,0.573,75
+season,summer,Chalk,topmodel,1.601,0.180,0.218,,,0.427,75
+season,summer,all,hbv,3.686,0.103,0.192,,,0.652,615
+season,summer,all,topmodel,-0.207,0.122,0.204,,,0.348,615
+season,summer,dry,hbv,9.818,0.130,0.209,,,0.725,149
+season,summer,dry,topmodel,1.861,0.165,0.225,,,0.275,149
+season,summer,middling,hbv,4.375,0.083,0.188,,,0.810,147
+season,summer,middling,topmodel,-1.535,0.120,0.210,,,0.190,147
+season,summer,wet,hbv,-1.097,0.092,0.185,,,0.537,244
+season,summer,wet,topmodel,-1.000,0.090,0.192,,,0.463,244
+season,winter,Chalk,hbv,-7.324,0.277,0.360,,,0.413,75
+season,winter,Chalk,topmodel,3.281,0.227,0.287,,,0.587,75
+season,winter,all,hbv,-1.925,0.175,0.325,,,0.372,615
+season,winter,all,topmodel,-0.248,0.167,0.276,,,0.628,615
+season,winter,dry,hbv,-6.007,0.208,0.311,,,0.470,149
+season,winter,dry,topmodel,0.851,0.199,0.244,,,0.530,149
+season,winter,middling,hbv,-1.931,0.161,0.321,,,0.361,147
+season,winter,middling,topmodel,-0.741,0.148,0.252,,,0.639,147
+season,winter,wet,hbv,0.221,0.152,0.332,,,0.307,244
+season,winter,wet,topmodel,-0.873,0.142,0.306,,,0.693,244
+wetness,dry,Chalk,hbv,7.490,0.112,0.219,,,0.640,75
+wetness,dry,Chalk,topmodel,-1.740,0.171,0.265,,,0.360,75
+wetness,dry,all,hbv,2.472,0.087,0.221,,,0.711,615
+wetness,dry,all,topmodel,-1.078,0.111,0.253,,,0.289,615
+wetness,dry,dry,hbv,5.186,0.091,0.213,,,0.785,149
+wetness,dry,dry,topmodel,-3.841,0.138,0.241,,,0.215,149
+wetness,dry,middling,hbv,1.143,0.071,0.205,,,0.837,147
+wetness,dry,middling,topmodel,-5.522,0.104,0.253,,,0.163,147
+wetness,dry,wet,hbv,0.766,0.089,0.235,,,0.611,244
+wetness,dry,wet,topmodel,2.289,0.094,0.256,,,0.389,244
+wetness,middling,Chalk,hbv,0.610,0.187,0.296,,,0.600,75
+wetness,middling,Chalk,topmodel,-4.466,0.214,0.318,,,0.400,75
+wetness,middling,all,hbv,-0.025,0.136,0.336,,,0.670,615
+wetness,middling,all,topmodel,-1.471,0.157,0.345,,,0.330,615
+wetness,middling,dry,hbv,0.488,0.170,0.333,,,0.839,149
+wetness,middling,dry,topmodel,-5.819,0.222,0.364,,,0.161,149
+wetness,middling,middling,hbv,0.350,0.129,0.347,,,0.762,147
+wetness,middling,middling,topmodel,-2.058,0.159,0.369,,,0.238,147
+wetness,middling,wet,hbv,-0.645,0.118,0.334,,,0.533,244
+wetness,middling,wet,topmodel,-0.084,0.119,0.338,,,0.467,244
+wetness,wet,Chalk,hbv,-4.851,0.270,0.487,,,0.427,75
+wetness,wet,Chalk,topmodel,0.845,0.263,0.422,,,0.573,75
+wetness,wet,all,hbv,-1.361,0.177,0.443,,,0.462,615
+wetness,wet,all,topmodel,-0.974,0.175,0.394,,,0.538,615
+wetness,wet,dry,hbv,-3.229,0.216,0.453,,,0.591,149
+wetness,wet,dry,topmodel,1.504,0.231,0.381,,,0.409,149
+wetness,wet,middling,hbv,-1.143,0.163,0.450,,,0.463,147
+wetness,wet,middling,topmodel,-1.155,0.164,0.374,,,0.537,147
+wetness,wet,wet,hbv,-0.578,0.144,0.428,,,0.393,244
+wetness,wet,wet,topmodel,-1.871,0.138,0.404,,,0.607,244

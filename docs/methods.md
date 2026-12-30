@@ -140,6 +140,7 @@ Live flows are less accurate than the scores above: see [the 2026 check](results
 ## Known weaknesses
 
 - Yearly peaks are usually too low, and low flows too high.
+- TOPMODEL gives too much flow in autumn and too little in spring. HBV gets the shape of recessions wrong in drier catchments. See [where each does better](results/compare-models.md).
 - Where water crosses the catchment boundary underground, the model can fail. Costa Beck and Elmswell Beck have more runoff than rain.
 - Rivers without a gauge do worse than gauged ones, most of all where groundwater feeds the river.
 - Neither model has been compared with an independent version of it.
