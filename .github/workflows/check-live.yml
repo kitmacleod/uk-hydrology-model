@@ -1,0 +1,51 @@
+name: check live run
+# Reports what the daily AWS run last produced, and how it compares with live gauges.
+# Reads only. The AWS role trusts the main branch alone.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 11 * * *" # half an hour after the daily run
+  push:
+    branches: [main]
+    paths: [.github/workflows/check-live.yml]
+permissions:
+  id-token: write
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BUCKET: uk-hydrology-databucket-2xbx8bexvkxs
+    steps:
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::390721918563:role/uk-hydrology-GitHubRole-diGaEUpczl2r
+          aws-region: eu-west-2
+      - name: Summarise the latest flows
+        run: |
+          set -euo pipefail
+          aws s3 cp --only-show-errors "s3://$BUCKET/live/latest.json" latest.json
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          from datetime import datetime, timedelta, timezone
+          from statistics import median
+
+          d = json.load(open("latest.json"))
+          days, gauges = d["days"], [c for c in d["catchments"].values() if "observed" in c]
+          print(f"Made {d['made_at']} by version {d['version']}, commit {d['commit']}\n")
+          print(f"{len(d['catchments'])} catchments, {days[0]} to {days[-1]}. Notes: {d['notes'] or 'none'}\n")
+          print("| Day | Gauges reporting (of %d) |\n| --- | --- |" % len(gauges))
+          for i in range(-min(5, len(days)), 0):
+              print(f"| {days[i]} | {sum(c['observed'][i] is not None for c in gauges)} |")
+          ratio = []
+          for c in gauges:
+              both = [(s, o) for s, o in zip(c["simulated"], c["observed"]) if o is not None]
+              if len(both) >= len(days) * 0.8 and sum(o for _, o in both) > 0:
+                  ratio.append(sum(s for s, _ in both) / sum(o for _, o in both))
+          if ratio:
+              print(f"\nMedian simulated over measured volume: {median(ratio):.2f}, from {len(ratio)} gauges")
+          wanted = (datetime.now(timezone.utc) - timedelta(hours=34, minutes=30)).date().isoformat()
+          if days[-1] < wanted:
+              raise SystemExit(f"\nThe live run is behind: expected {wanted}")
+          PY
