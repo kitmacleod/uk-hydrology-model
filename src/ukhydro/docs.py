@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ukhydro import __version__, geology, hbv, regional
+from ukhydro import __version__, geology, hbv, regional, topmodel
 from ukhydro import calibrate as cal
 from ukhydro.protocol import PERIODS
 
@@ -24,6 +24,7 @@ ROOT = Path(".")
 BLOCK = re.compile(r"^(<!-- generated: ([\w-]+) -->\n)(?:(?!<!-- generated:).)*?^(<!-- end -->)$", re.S | re.M)
 
 LOCAL, REGIONAL = "hbv_local", "hbv_regional"
+TOPMODEL, MEAN = "topmodel_local", "hbv_topmodel_mean"
 RANDOM_OUT, REGION_OUT = "hbv_ungauged", "hbv_ungauged_region"
 REGION_OUT_AVERAGED = "hbv_ungauged_region_averaged"
 NEAREST, NEAREST_REGION = "hbv_nearest", "hbv_nearest_region"
@@ -93,6 +94,17 @@ def local_scorecard() -> str:
         middle("Baseflow index, error", "bfi_error", lambda x: f"{x:.3f}"),
         middle("Yearly peak timing, days out", "peak_timing", lambda x: f"{x:.1f}"),
     ])
+
+
+def model_scores() -> str:
+    """The calibrated models and their average, side by side."""
+    middle = lambda label, column, show: (label, lambda d: show(d[column].median()))
+    return by_measure("Test medians", {
+        "HBV": scores(LOCAL), "TOPMODEL": scores(TOPMODEL), "Average of both": scores(MEAN),
+    }, [COUNT, NSE, KGE, middle("NSE of log flow", "log_nse", number), BIAS, PEAK,
+        middle("Highest 2% of flows, error", "fdc_high", percent),
+        middle("Slope of flow duration curve, error", "fdc_mid", percent),
+        middle("Lowest 30% of flows, error", "fdc_low", percent), BELOW_ZERO])
 
 
 def regional_scores() -> str:
@@ -173,6 +185,8 @@ BLOCKS = {
     "version": lambda: f"Describes version {__version__} of the code.",
     "periods": periods,
     "hbv-parameters": parameters,
+    "topmodel-parameters": lambda: parameters(topmodel),
+    "model-scores": model_scores,
     "settings": settings,
     "summary-scores": summary_scores,
     "hbv-local-scores": local_scores,
