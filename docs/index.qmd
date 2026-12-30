@@ -8,7 +8,7 @@ from _common import *
 
 This project is building a near-real-time model of river flow in the UK from open data. These pages say what was tried, what worked, what didn't, and why. They are for anyone who wants to check the work, reuse it or avoid repeating our mistakes.
 
-**Where it stands:** two models, HBV and TOPMODEL, run on past data for gauged rivers. HBV has also been tested on rivers treated as ungauged. A daily live run of HBV has been built, and its first run on AWS has not been confirmed yet.
+**Where it stands:** two models, HBV and TOPMODEL, run on past data for gauged rivers. HBV has also been tested on rivers treated as ungauged. A daily live run of HBV first ran on AWS on 30 December 2026. Its flows are not shown on the map yet.
 
 ## The main lessons so far
 
