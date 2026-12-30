@@ -1,0 +1,10 @@
+---
+title: "Changelog"
+---
+
+What changed in each version, newest first.
+
+```{python}
+from _common import *
+Markdown((docs.ROOT / "CHANGELOG.md").read_text().split("<!-- releases start here -->")[1])
+```

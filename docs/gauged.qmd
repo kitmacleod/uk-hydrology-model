@@ -1,0 +1,48 @@
+---
+title: "Gauged rivers"
+---
+
+```{python}
+from _common import *
+```
+
+The first step was the easiest version of the problem: rivers with a flow record, on past data, one day at a time. If the model failed here, nothing harder would work.
+
+## A simple model does well
+
+HBV was fitted separately to each catchment on 1988–1997, then judged on 1998–2008.
+
+```{python}
+#| label: fig-local
+#| fig-cap: "Test scores of HBV fitted to each catchment, 1998–2008. Each bar counts catchments. The few that score below 0 are counted in the first bar."
+#| fig-alt: "Histogram of NSE by catchment. Most catchments score between 0.7 and 0.9."
+d = docs.scores("hbv_local").nse.dropna()
+fig, ax = plt.subplots(figsize=(6.5, 3.2))
+ax.hist(d.clip(lower=-0.05), bins=np.arange(-0.1, 1.01, 0.05), color=LEARNED, edgecolor="white")
+ax.axvline(d.median(), color=CALIBRATED, lw=1.5, ls="--")
+ax.annotate(f"Median {d.median():.2f}", (0.8, 1), xycoords=("data", "axes fraction"),
+            xytext=(-6, -2), textcoords="offset points", ha="right", va="top")
+ax.set_xticks([-0.025, 0.2, 0.4, 0.6, 0.8, 1], ["< 0", "0.2", "0.4", "0.6", "0.8", "1"])
+ax.set(xlabel="NSE (1 is a perfect match)", ylabel=f"Catchments (of {len(d)})")
+plt.show()
+```
+
+Published work gives some context. [Lees et al. (2021)](https://hess.copernicus.org/articles/25/5517/2021/) report about 0.78 to 0.81 for four other conceptual models and 0.88 for a machine-learning model. That is only a rough comparison, because they scored 518 catchments, not the same set as ours.
+
+## What we learned
+
+**High flows come out too low, and low flows too high.** The typical yearly peak is `{python} docs.percent(-docs.scores("hbv_local").peak_error.median())` too low, and flow on the driest days is `{python} docs.percent(docs.scores("hbv_local").low_flow_bias.median())` too high. One overall score hides this.
+
+**The fit is settled.** On eight catchments, three times as many steps or a different random seed barely changed the scores †. More computing would not help. Better inputs or a different model might.
+
+**Some catchments cannot balance.** The model scores below zero in `{python} below_zero("hbv_local")` catchments. At Costa Beck and Elmswell Beck in Yorkshire, measured river flow is nearly three times the rain that falls on the catchment, so water must arrive underground from elsewhere. We let groundwater enter or leave in the model, but not that much.
+
+**One planned setting was unsafe.** The range first planned for groundwater gains could have let one of the model's stores grow for ever. Gains are now capped at half of what drains from it.
+
+**The data needed care too.** Two rows of the published attribute tables contain stray commas that break an ordinary file reader. Dropping them would have quietly lost two catchments, so the loader repairs them.
+
+## What was not done
+
+We planned to check our HBV against someone else's version. The download was blocked by the coding session's safety checks and not retried. Our own tests show that the model neither creates nor loses water, but an independent check is still missing.
+
+Details: [result note](results/hbv-local.md), [decision record](adr/0008-hbv-structure-and-calibration.md).

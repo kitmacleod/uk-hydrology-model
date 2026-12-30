@@ -1,0 +1,61 @@
+project:
+  type: website
+  output-dir: ../_site/docs
+  execute-dir: project
+  render:
+    - index.qmd
+    - tried.qmd
+    - gauged.qmd
+    - ungauged.qmd
+    - live.qmd
+    - working.qmd
+    - changelog.qmd
+    - methods.md
+    - results/*.md
+    - adr/*.md
+    - adr/README.md
+
+website:
+  title: "UK hydrology model"
+  search: true
+  bread-crumbs: false
+  page-navigation: true
+  navbar:
+    left:
+      - text: "Map and scores"
+        href: ../index.html
+  page-footer:
+    left: "A research project. It does not replace official flood warnings. Contains data supplied by UK Centre for Ecology & Hydrology."
+  sidebar:
+    contents:
+      - text: "Overview"
+        href: index.qmd
+      - section: "What we tried and learned"
+        contents:
+          - tried.qmd
+          - gauged.qmd
+          - ungauged.qmd
+          - live.qmd
+          - working.qmd
+      - section: "Reference"
+        contents:
+          - methods.md
+          - text: "Result notes: gauged rivers"
+            href: results/hbv-local.md
+          - text: "Result notes: ungauged rivers"
+            href: results/hbv-regional.md
+          - text: "Decision records"
+            href: adr/README.md
+          - changelog.qmd
+
+lang: en-GB
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    toc-depth: 2
+    fig-format: svg
+
+execute:
+  echo: false

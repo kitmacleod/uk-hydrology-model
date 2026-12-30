@@ -1,0 +1,51 @@
+---
+title: "Everything we tried"
+---
+
+```{python}
+from _common import *
+```
+
+One line for each thing tried, including what was dropped or never finished. NSE figures are medians over the test years, 1998–2008, unless stated. † marks numbers from runs whose output was not kept.
+
+## Gauged rivers
+
+| Tried | What happened | Outcome |
+|:---------|:--------------------|:-----|
+| HBV fitted to each catchment, from 16 random starts | NSE `{python} nse("hbv_local")`; below zero in `{python} below_zero("hbv_local")` of `{python} str(docs.scores("hbv_local").nse.count())` catchments | **Kept** |
+| Three times as many fitting steps, or another random seed | On eight catchments, median NSE moved by at most 0.001 and KGE by up to 0.012 † | Not needed |
+| Letting groundwater flow in without a limit, as first planned | The model's lower store could grow for ever | **Dropped**: gains are capped |
+| Checking against someone else's HBV code | The download was blocked by the coding session's safety checks, and not retried | **Not done** |
+
+## Ungauged rivers
+
+| Tried | What happened | Outcome |
+|:---------|:--------------------|:-----|
+| Copying parameters from the nearest gauge | NSE `{python} nse("hbv_nearest")`, falling to `{python} nse("hbv_nearest_region")` when that gauge must be outside the region | Kept as the baseline to beat |
+| A small network that learns parameters from catchment attributes | NSE `{python} nse("hbv_ungauged")` with random catchments held out | **Kept** |
+| Holding out ten whole regions instead of random catchments | NSE `{python} nse("hbv_ungauged_region")`: a harder and fairer test | **Kept** as the score to quote |
+| Adding bedrock aquifers for every catchment | Much better on the Chalk, worse in some other catchments | **Dropped** on its own |
+| A shorter list of inputs, to reduce overfitting | No better on the validation years, even with heavier regularisation | **Dropped** |
+| Averaging four networks, two with bedrock inputs and two without | NSE `{python} nse("hbv_ungauged_region_averaged")`; peaks slightly lower still | **Kept** |
+| Ready-made bedrock shares from the National River Flow Archive | The licence limits redistribution, and one attribute is fitted to observed flow | **Not used** |
+
+## Live running
+
+| Tried | What happened | Outcome |
+|:---------|:--------------------|:-----|
+| Evaporation from temperature alone, in place of the full calculation | NSE changes by −0.002 † | **Kept**: three fewer weather fields to read |
+| Evaporation from a fixed seasonal cycle | NSE changes by −0.004 † | Not needed |
+| HadUK-Grid rain in place of CEH-GEAR, without refitting | NSE changes by −0.004 † | **Kept** as the bridge towards today |
+| ERA5-Land weather | Refused until its licence is accepted | **Not used** |
+| Live river gauges for England | Matches 375 of the 620 modelled catchments | **Kept** |
+| Live river gauges for Scotland and Wales | Blocked by our network settings | **Untested** |
+| Running HBV with JAX on AWS Lambda | JAX is 294 MB, over the 250 MB limit for a zip package | **Dropped**: the same equations run on NumPy |
+
+## Still open
+
+| Not finished | What is missing |
+|:---------|:--------------------|
+| Second model, after TOPMODEL | Built, being calibrated. A first terrain method, which sent all water to one downhill neighbour, was dropped for one that shares it out |
+| LSTM (machine learning) | Parked: one training run was estimated at 73 hours without a graphics card |
+| Live forecast rain against measured rain | Waiting for 2025 measurements |
+| Final test on 2009–2022 | Locked until each model is final |

@@ -1,0 +1,99 @@
+---
+title: "Ungauged rivers"
+---
+
+```{python}
+from _common import *
+```
+
+Most rivers have no gauge, so the model's 14 parameters cannot be fitted to a flow record. They have to come from something else. This was where most of the learning happened.
+
+## Learning beats copying the neighbours
+
+The usual simple answer is to copy parameters from the nearest gauge. We trained a small network to predict them instead, from things that can be mapped anywhere: terrain, soil, land cover, geology and climate. Anything calculated from flow was left out, because an ungauged river would not have it.
+
+```{python}
+#| label: fig-ungauged
+#| fig-cap: "Share of catchments that reach at least a given score, 1998–2008. For the two ungauged lines, each catchment's whole region was left out. Lines further right and higher are better. Scores below −0.5 are not shown."
+#| fig-alt: "Three curves. Fitted to own flow is best, learned from attributes comes second and copied from the nearest gauge is lowest."
+fig, ax = plt.subplots(figsize=(6.5, 3.8))
+share_above(ax, "hbv_local", CALIBRATED, "-", "Fitted to its own flow")
+share_above(ax, "hbv_ungauged_region_averaged", LEARNED, "--", "Ungauged: learned")
+share_above(ax, "hbv_nearest_region", COPIED, ":", "Ungauged: copied from nearest gauge")
+ax.set(xlim=(-0.5, 1), ylim=(0, 102), xlabel="NSE (1 is a perfect match)", ylabel="Catchments reaching it (%)")
+ax.grid(alpha=0.25)
+ax.legend(frameon=False, loc="lower left")
+plt.show()
+```
+
+## Random groups flatter the model
+
+Our first test left out a random fifth of catchments at a time. The learned parameters scored `{python} nse("hbv_ungauged")`, which looked good. But most of those catchments had a trained neighbour.
+
+So we split Great Britain into ten regions, without dividing any river basin, and left out one region at a time. The typical distance to the nearest usable gauge rose from 9 km to 37 km.
+
+```{python}
+rows = [[label, nse(a), nse(b)] for label, a, b in [
+    ("Learned from attributes", "hbv_ungauged", "hbv_ungauged_region"),
+    ("Copied from nearest gauge", "hbv_nearest", "hbv_nearest_region")]]
+Markdown(docs.table(["Median test NSE", "Random catchments left out", "Whole regions left out"], rows))
+```
+
+Copying looked almost as good as learning in the easy test and fell apart in the harder one. **We now quote only the regional score for ungauged rivers.**
+
+## The model could not see the Chalk
+
+With whole regions left out, the learned model was worst in rivers fed by groundwater. HBV itself was not to blame, because it does well in those same rivers when fitted to their flow. The network was setting the wrong parameters.
+
+The cause was in the data. The geology attributes in CAMELS-GB describe the surface layer, so Chalk under clay counts as "no groundwater". For the Mimram in Hertfordshire that is 53% of the catchment, although 97% of it lies on Chalk. The network treated these steady rivers as flashy ones.
+
+## Adding the Chalk helped some rivers and hurt others
+
+We measured how much of each catchment lies on each type of bedrock aquifer, using an open map from the British Geological Survey. With those inputs added, Chalk rivers improved a lot and some others got worse.
+
+To choose between versions, we left out the three regions from Lincolnshire to the south coast, where groundwater matters most, and scored 1975–1980:
+
+| Inputs to the network † | Median NSE | Median NSE, groundwater rivers | Catchments below 0 |
+| --- | --- | --- | --- |
+| Published attributes | 0.64 | −0.63 | 27 |
+| The same, plus bedrock | 0.57 | −0.12 | 21 |
+| A shorter list, plus bedrock | 0.59 | −0.57 | 32 |
+| The shorter list, with heavier regularisation | 0.57 | −0.51 | 33 |
+| Average of the first two | **0.69** | not recorded | not recorded |
+
+Each of the first four rows averages two training runs. That is too few to say how much luck is involved, and three regions do not speak for the whole country. "Groundwater rivers" here have a `baseflow_index` above 0.8.
+
+No single network was best at everything. Averaging two kinds, one that sees the bedrock and one that doesn't, beat both, because they fail in different places. The final version averages four networks, two of each kind. Trained and tested on all ten regions, it gives:
+
+```{python}
+#| label: fig-baseflow
+#| fig-cap: "Median test score by how much of the river's flow comes from groundwater, with whole regions left out. Baseflow index here is the `baseflow_index_ceh` attribute of CAMELS-GB."
+#| fig-alt: "Scores for ungauged rivers fall sharply as baseflow index rises. The averaged networks fall less than the single network. Scores fitted to own flow stay level."
+names = {"Fitted to its own flow": "hbv_local", "Ungauged: four networks, with bedrock": "hbv_ungauged_region_averaged",
+         "Ungauged: one network, first version": "hbv_ungauged_region"}
+medians, sizes = by_baseflow(names)
+fig, ax = plt.subplots(figsize=(6.5, 3.8))
+for (label, y), colour, marker, style in zip(medians.items(), [CALIBRATED, LEARNED, FIRST], "osD", ["-", "--", ":"]):
+    ax.plot(range(4), y, color=colour, marker=marker, ls=style, lw=2, ms=7, label=label, markeredgecolor=CALIBRATED)
+ax.axhline(0, color="0.6", lw=1)
+ax.set_xticks(range(4), [f"{g}\n({n})" for g, n in sizes.items()])
+ax.set(xlabel="Baseflow index (number of catchments)", ylabel="Median NSE", ylim=(-0.1, 1), xlim=(-0.2, 3.2))
+ax.grid(axis="y", alpha=0.25)
+ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 0.12))
+plt.show()
+```
+
+Overall, the median rose from `{python} nse("hbv_ungauged_region")` to `{python} nse("hbv_ungauged_region_averaged")`, and catchments scoring below zero fell from `{python} below_zero("hbv_ungauged_region")` to `{python} below_zero("hbv_ungauged_region_averaged")`.
+
+**It had a price.** Averaging smooths out extremes. The typical yearly peak is now `{python} docs.percent(-docs.scores("hbv_ungauged_region_averaged").peak_error.median())` too low, against `{python} docs.percent(-docs.scores("hbv_ungauged_region").peak_error.median())` before.
+
+## What is still wrong
+
+Many groundwater rivers still fail, mostly from the wrong amount of water. The Ver, Mimram and Chess come out 70% to 145% too wet, and the Itchen about 80% too dry. Chalk groundwater flows under the hills that divide one river from the next, and no description of the surface catchment can show that. The next step would need groundwater boundaries, or nearby gauge records.
+
+::: {.callout-note}
+## Two versions of baseflow index
+CAMELS-GB publishes two, and they sort rivers quite differently. The figure above and the [map](../index.html) use `baseflow_index_ceh`. The [result note](results/hbv-regional.md) and the table of inputs above use `baseflow_index`, which puts fewer rivers in the top group and makes the failure there look more severe. Both show the same pattern.
+:::
+
+Details: [result note](results/hbv-regional.md), decision records [0010](adr/0010-learn-hbv-parameters-from-attributes.md) and [0011](adr/0011-bedrock-inputs-and-averaged-networks.md).

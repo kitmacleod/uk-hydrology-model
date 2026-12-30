@@ -18,7 +18,7 @@ All columns cover the same 615 catchments. The first two treat a catchment as ga
 
 **Where flow was never seen**, learned parameters beat the nearest gauge's in 62% of catchments. The gap in median KGE is 0.06 (95% interval 0.04 to 0.09, from resampling catchments).
 
-**Where it fails: groundwater.** Median NSE by baseflow index, for catchments held out:
+**Where it fails: groundwater.** Median NSE by baseflow index, for catchments held out. This note uses the `baseflow_index` attribute of CAMELS-GB throughout, not `baseflow_index_ceh`, which groups catchments differently:
 
 | Baseflow index | Learned | Nearest gauge | Calibrated |
 | --- | --- | --- | --- |

@@ -1,0 +1,4 @@
+/* Wide tables scroll inside the page on a phone. */
+@media (max-width: 600px) {
+  main table { display: block; overflow-x: auto; }
+}

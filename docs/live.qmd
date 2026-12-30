@@ -1,0 +1,40 @@
+---
+title: "Going live"
+---
+
+This part is under way. These are findings up to 30 December 2026, and nothing is running live yet.
+
+## The weather data we fitted to stops in 2019
+
+HBV was fitted to rain and evaporation records that end in 2019. A live model needs other sources. We swapped them in for the test years, 1998–2008, without refitting:
+
+| Changed input | Change in median test NSE † |
+| --- | --- |
+| Evaporation worked out from temperature alone, scaled by month | −0.002 |
+| Evaporation as a fixed seasonal cycle | −0.004 |
+| HadUK-Grid rain in place of CEH-GEAR | −0.004 |
+| The same, after matching rainfall totals | −0.002 |
+| All inputs from HadUK-Grid, with evaporation from temperature | −0.006 |
+
+**The way evaporation is worked out makes little difference to these scores,** so the live run can skip sunshine, wind and humidity altogether. That means less data to read.
+
+**The bigger question is open.** All of these inputs are based on measurements. A live run also needs rain from Met Office forecast models. How that compares is waiting for 2025 measurements.
+
+## What the live sources are like
+
+| Source | What we found |
+| --- | --- |
+| Met Office UK model (UKV) | Two years read, 730 days, with no day missing. One file came from an earlier run. Files appeared about 3.5 hours after the start of the one run we timed |
+| Met Office ensemble (MOGREPS-UK) | Public for only 30 days, so we archive it ourselves. The first run copied 116 forecasts, 29 GB, with none missing |
+| River gauges, England | Covers 375 of our 620 catchments, up to the previous day. It refuses requests that come too fast |
+| River gauges, Scotland and Wales | Not tested: our network settings block them |
+
+**Archive first, analyse later.** The ensemble archive was the first thing set up on AWS, because every day of delay lost a day of forecasts for good.
+
+## Keeping the cost down
+
+The first plan had a computer always on, at about $340 a month. For a proof of concept that was far too much. Short jobs that only cost money while they run, and keeping four forecasts a day instead of 24, bring the archive to an estimated $2.50 a month. The bill has not been checked against that yet.
+
+One limit shaped the code. JAX, the library we use for fitting, is 294 MB, and AWS Lambda accepts 250 MB. The daily run needs none of its features, so the same equations now also run on NumPy.
+
+Details: decision records [0003](adr/0003-host-on-aws-london.md) and [0004](adr/0004-lowest-cost-proof-of-concept.md).

@@ -1,0 +1,49 @@
+"""Numbers and figures shared by the documentation pages, read from `results/` as they are built."""
+import json
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from IPython.display import Markdown
+
+from ukhydro import docs
+
+plt.rcParams.update({
+    "font.size": 11, "axes.labelsize": 11, "xtick.labelsize": 10, "ytick.labelsize": 10,
+    "axes.spines.top": False, "axes.spines.right": False, "figure.constrained_layout.use": True,
+    "axes.titlelocation": "left", "axes.titlesize": 11, "svg.fonttype": "path",
+})
+
+CALIBRATED, LEARNED, FIRST, COPIED = "#1b1b1b", "#0b6fb8", "#7fb2d9", "#b5541c"
+
+
+def nse(name: str) -> str:
+    """Median test NSE of one table in `results/`."""
+    return docs.number(docs.scores(name).nse.median())
+
+
+def below_zero(name: str) -> str:
+    return str(int((docs.scores(name).nse < 0).sum()))
+
+
+def baseflow_index() -> pd.Series:
+    """The `baseflow_index_ceh` attribute, from the website's data."""
+    data = json.loads((docs.ROOT / "site/public/data/catchments.json").read_text())
+    return pd.Series({c["id"]: c["bfi"] for c in data["catchments"]})
+
+
+GROUPS = ["up to 0.4", "0.4 to 0.6", "0.6 to 0.8", "above 0.8"]
+
+
+def by_baseflow(names: dict[str, str]) -> tuple[pd.DataFrame, pd.Series]:
+    """Median test NSE for each baseflow index group and set of scores, and the group sizes."""
+    table = pd.DataFrame({label: docs.scores(name).nse for label, name in names.items()}).dropna()
+    group = pd.cut(baseflow_index().reindex(table.index), [0, 0.4, 0.6, 0.8, 1], labels=GROUPS)
+    grouped = table.groupby(group, observed=True)
+    return grouped.median(), grouped.size()
+
+
+def share_above(ax, name: str, colour: str, style: str, label: str) -> None:
+    """Share of catchments scoring at least each NSE."""
+    x = np.sort(docs.scores(name).nse.dropna())
+    ax.plot(x, 100 * (1 - np.arange(len(x)) / len(x)), color=colour, ls=style, lw=2, label=label)

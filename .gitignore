@@ -5,3 +5,5 @@ __pycache__/
 /_site/
 node_modules/
 results/*.nc
+.quarto/
+**/*.quarto_ipynb
