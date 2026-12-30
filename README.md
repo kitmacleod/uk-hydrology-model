@@ -5,7 +5,10 @@ It starts with the 671 gauged catchments in CAMELS-GB v2 and extends to every ri
 
 **Status:** first model (HBV) running on past data. Results: [calibrated per catchment](docs/results/hbv-local.md), [learned from attributes](docs/results/hbv-regional.md). Nothing runs in real time yet.
 
-- [Overall plan](https://claude.ai/artifact/Ac4Ck9gKCuG3vGiTLou3nZ) (private document)
+- [Methods](docs/methods.md): how the model works and how well it does, kept in step with the code
+- [Changelog](CHANGELOG.md)
+- [How to change the code, docs and version](docs/contributing.md)
+- [Original plan](https://claude.ai/artifact/Ac4Ck9gKCuG3vGiTLou3nZ), December 2026 (private document, not updated)
 - [Decision records](docs/adr/README.md)
 - [First build plan: daily benchmark](docs/plans/2026-12-24-daily-benchmark.md)
 - [AWS setup](docs/aws-setup.md)
