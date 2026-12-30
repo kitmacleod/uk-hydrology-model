@@ -89,6 +89,8 @@ Medians over the test years:
 
 No measure is enough alone. NSE can be high while low flows are far out, and KGE can hide errors that cancel, so the measures are read side by side. A period is scored only where enough of its days have observed flow. For log NSE and the slope of the flow duration curve, 1% of mean observed flow is added before taking logs, so that dry days count.
 
+CAMELS-GB gives two baseflow indices, made with different methods. The website shows the UKCEH one (`baseflow_index_ceh`) for each catchment. The error above and the groundwater groups in the results use a digital filter (`baseflow_index`), which gives different values.
+
 ## Abstractions, discharges and transfers
 
 The model does not represent water that people take out, put back, store or move between rivers. Calibration can hide those effects inside the parameters. CAMELS-GB marks catchments in the UK Benchmark Network, where flow is close to natural, so the website reports them separately. The other catchments are not all heavily affected.
