@@ -136,6 +136,8 @@ summary { cursor: pointer; font-weight: 700; font-size: 1.15rem; padding: 0.5rem
 #rows [aria-sort="descending"] button::after { content: " ▼"; font-size: 0.7em; }
 #words { width: 280px; max-width: 100%; }
 .prose { max-width: 68ch; }
+.prose h3 { font-size: 1.15rem; margin: 1.4rem 0 0; }
+.prose table { margin: 0.5rem 0 1rem; font-size: 0.95rem; }
 .prose dt { font-weight: 600; margin-top: 0.7rem; }
 .prose dd { margin: 0; }
 .prose li { margin-bottom: 0.4rem; }

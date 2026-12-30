@@ -22,6 +22,8 @@ export interface Catchment {
 }
 
 export interface Meta {
+  /** Of the code that made the data. */
+  version: string;
   start: string;
   days: number;
   series: string[];

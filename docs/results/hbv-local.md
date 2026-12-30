@@ -2,6 +2,8 @@
 
 29 December 2026. 620 catchments fitted on 1988–1997. Test period 1998–2008, never used in fitting. Later years stay locked.
 
+<!-- generated: hbv-local-scores -->
+
 | Median | Train | Validation | Test |
 | --- | --- | --- | --- |
 | Catchments | 620 | 484 | 615 |
@@ -11,20 +13,26 @@
 | Error in yearly peak | -18% | -17% | -20% |
 | Bias on low-flow days | 17% | 16% | 25% |
 
+<!-- end -->
+
 **Scorecard.** Test medians. No single score shows how a model behaves, so these are read together. Near-natural means in the UK Benchmark Network.
 
-| | All | Near-natural | Other |
+<!-- generated: hbv-local-scorecard -->
+
+| Test medians | All | Near-natural | Other |
 | --- | --- | --- | --- |
 | Catchments | 615 | 132 | 483 |
-| KGE timing (correlation) | 0.92 | 0.92 | 0.91 |
-| KGE variability ratio | 0.96 | 0.95 | 0.96 |
-| KGE volume ratio | 1.00 | 0.98 | 1.00 |
+| KGE: timing (correlation) | 0.92 | 0.92 | 0.91 |
+| KGE: variability ratio | 0.96 | 0.95 | 0.96 |
+| KGE: volume ratio | 1.00 | 0.98 | 1.00 |
 | NSE of log flow | 0.85 | 0.87 | 0.84 |
-| Highest 2% of flows | -5% | -6% | -4% |
-| Slope of flow duration curve | -7% | -7% | -8% |
-| Lowest 30% of flows | 9% | 6% | 10% |
-| Baseflow index error | 0.003 | 0.003 | 0.004 |
+| Highest 2% of flows, error | -5% | -6% | -4% |
+| Slope of flow duration curve, error | -7% | -7% | -8% |
+| Lowest 30% of flows, error | 9% | 6% | 10% |
+| Baseflow index, error | 0.003 | 0.003 | 0.004 |
 | Yearly peak timing, days out | 0.6 | 0.6 | 0.6 |
+
+<!-- end -->
 
 The highest 2% of flows are much closer in volume than the yearly peaks, so the largest single days are what the model flattens most. Near-natural catchments score only slightly better, so abstractions and storage do not show strongly in the medians. That does not rule them out: calibration may be hiding them, and single catchments may be badly affected.
 

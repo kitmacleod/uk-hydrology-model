@@ -1,6 +1,6 @@
 # 0008. HBV structure and per-catchment calibration
 
-**Status:** Proposed, 29 December 2026
+**Status:** Accepted by Kit, 30 December 2026
 
 ## Context
 The first ensemble member (0005) is our own HBV (0006), scored under the protocol in 0007. Building it raised choices that the plan did not settle.

@@ -210,6 +210,7 @@ async function start(): Promise<void> {
   try {
     meta = await loadMeta();
     setColumns(meta.scores);
+    $("#version").textContent = ` Results from version ${meta.version} of the model code.`;
   } catch {
     render($("#panel"), html`<h1>The results did not load</h1><p>Check your connection, then <a href="">reload the page</a>.</p>`);
     return;

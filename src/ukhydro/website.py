@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ukhydro import __version__
 from ukhydro import calibrate as cal
 from ukhydro import camels, hbv
 from ukhydro.protocol import PERIODS, select
@@ -108,7 +109,7 @@ def main() -> None:
         (flows / f"{shard}.json").write_text(json.dumps(packed, indent=0))
 
     records = catchment_records(camels.load_attributes(args.root), scores, params)
-    meta = {"start": start, "days": len(pd.date_range(start, end)), "series": SERIES,
+    meta = {"version": __version__, "start": start, "days": len(pd.date_range(start, end)), "series": SERIES,
             "lowest": LOWEST, "ratio": float(RATIO), "missing": MISSING, "scores": SCORES,
             "periods": {p: PERIODS[p] for p in ("train", "validation", "test")},
             "ranges": hbv.PARAMS, "catchments": records}
