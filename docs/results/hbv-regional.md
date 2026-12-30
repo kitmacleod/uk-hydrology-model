@@ -2,16 +2,19 @@
 
 29 December 2026. One network sets HBV's 14 parameters from 38 attributes. Fitted on 1988–1997 and scored on 1998–2008. Later years stay locked.
 
+<!-- generated: hbv-regional-scores -->
+
 | Test medians | Calibrated per catchment | Learned, all catchments | Learned, catchment held out | Copied from nearest gauge |
 | --- | --- | --- | --- | --- |
-| Treats the catchment as | gauged | gauged | ungauged | ungauged |
 | NSE | 0.83 | 0.80 | 0.75 | 0.70 |
 | KGE | 0.88 | 0.86 | 0.78 | 0.71 |
 | Absolute flow bias | 3.7% | 5.0% | 10.1% | 10.8% |
 | Error in yearly peak | -20% | -22% | -20% | -21% |
 | Catchments with NSE below 0 | 6 | 13 | 43 | 75 |
 
-All columns cover the same 615 catchments. The two ungauged columns use the same five random groups.
+<!-- end -->
+
+All columns cover the same 615 catchments. The first two treat a catchment as gauged, the last two as ungauged. The ungauged columns use the same five random groups.
 
 **Where flow was never seen**, learned parameters beat the nearest gauge's in 62% of catchments. The gap in median KGE is 0.06 (95% interval 0.04 to 0.09, from resampling catchments).
 
@@ -28,12 +31,16 @@ All columns cover the same 615 catchments. The two ungauged columns use the same
 
 The groups above are random, so most held-out catchments have a trained neighbour. Here Great Britain is split into ten regions along hydrometric area boundaries, and each region in turn is left out of training. The median distance to the nearest usable gauge rises from 9 km to 37 km.
 
-| Test medians, 615 catchments | Random groups held out | Regions held out |
+<!-- generated: hbv-region-scores -->
+
+| Test medians | Random groups held out | Regions held out |
 | --- | --- | --- |
 | Learned: NSE / KGE | 0.75 / 0.78 | 0.73 / 0.74 |
 | Nearest gauge: NSE / KGE | 0.70 / 0.71 | 0.55 / 0.60 |
 | Learned: catchments with NSE below 0 | 43 | 53 |
 | Nearest gauge: catchments with NSE below 0 | 75 | 114 |
+
+<!-- end -->
 
 - Learned parameters lose 0.03 in median KGE when a whole region is missing (95% interval 0.01 to 0.05, from resampling regions). Copying loses far more.
 - Learned parameters have a higher NSE than copied ones in 73% of catchments, and a higher median in all ten regions.
@@ -58,13 +65,18 @@ Values are median test NSE with the region held out, except "Calibrated".
 
 The failure above was mostly missing information: the published attributes hide Chalk that lies under clay. Adding bedrock shares and averaging four networks ([ADR 0011](../adr/0011-bedrock-inputs-and-averaged-networks.md)) gives, with whole regions held out:
 
-| Test medians, 615 catchments | One network, old inputs | Four networks, bedrock in two |
+<!-- generated: hbv-averaged-scores -->
+
+| Test medians | One network, old inputs | Four networks, bedrock in two |
 | --- | --- | --- |
+| Catchments | 615 | 615 |
 | NSE | 0.73 | 0.76 |
 | KGE | 0.74 | 0.78 |
 | Catchments with NSE below 0 | 53 | 36 |
 | Error in yearly peak | -22% | -24% |
 | Bias on low-flow days | 30% | 36% |
+
+<!-- end -->
 
 The gain in median NSE is 0.04 (95% interval 0.02 to 0.06, from resampling regions), and 72% of catchments improve.
 
