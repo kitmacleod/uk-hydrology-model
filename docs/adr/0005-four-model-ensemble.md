@@ -15,7 +15,7 @@ An ensemble helps most when its members fail differently.
 | LSTM | Accuracy at gauges | Parked |
 | Wflow_sbm | Physically based soil moisture and lateral flow | 3 |
 
-The LSTM is parked (Kit, 30 December 2026), because there is no graphics card to train it on yet. Simpler models come first.
+The LSTM is parked (Kit, 30 December 2026), because there is no graphics card to train it on yet. Simpler models come first. The next to add will probably be the GR models in [airGR](https://hydrogr.github.io/airGR/), but no work on them has started.
 
 Each member must improve the blend on held-out data to stay.
 

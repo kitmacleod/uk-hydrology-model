@@ -3,7 +3,7 @@
     python -m ukhydro.docs           rewrite them
     python -m ukhydro.docs --check   change nothing, and fail if any are out of date
 
-Run from the repository root. In a Markdown file, everything between the
+In a Markdown file, everything between the
 lines `<!-- generated: NAME -->` and `<!-- end -->` is replaced by the output of BLOCKS[NAME].
 """
 import argparse
@@ -20,7 +20,7 @@ from ukhydro import __version__, geology, hbv, regional, topmodel
 from ukhydro import calibrate as cal
 from ukhydro.protocol import PERIODS
 
-ROOT = Path(".")
+ROOT = Path(__file__).parents[2]
 BLOCK = re.compile(r"^(<!-- generated: ([\w-]+) -->\n)(?:(?!<!-- generated:).)*?^(<!-- end -->)$", re.S | re.M)
 
 LOCAL, REGIONAL = "hbv_local", "hbv_regional"
@@ -213,7 +213,7 @@ def main() -> None:
         old = path.read_text()
         new = fill(old)
         if new != old:
-            stale.append(str(path))
+            stale.append(str(path.relative_to(ROOT)))
             if not args.check:
                 path.write_text(new)
     if args.check and stale:

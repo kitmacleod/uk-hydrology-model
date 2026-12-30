@@ -1,0 +1,35 @@
+---
+title: "UK hydrology model: how it was built"
+---
+
+```{python}
+from _common import *
+```
+
+This project is building a near-real-time model of river flow in the UK from open data. These pages say what was tried, what worked, what didn't, and why. They are for anyone who wants to check the work, reuse it or avoid repeating our mistakes.
+
+**Where it stands:** two models, HBV and TOPMODEL, run on past data for gauged rivers. HBV has also been tested on rivers treated as ungauged. A daily live run of HBV first ran on AWS on 30 December 2026. Its flows are not shown on the map yet. Modelling is paused while the results are read.
+
+**Short of time?** [The work so far, in one read](account.qmd) covers everything in about ten minutes.
+
+## The main lessons so far
+
+1. **A simple model does well where there is a gauge.** HBV, fitted to each river separately, has a median NSE of `{python} nse("hbv_local")` on eleven years it never saw. An NSE of 1 is a perfect match, and 0 is no better than always guessing the average flow. [More](gauged.qmd)
+2. **How you test matters as much as what you test.** For ungauged rivers, holding out random catchments gave `{python} nse("hbv_ungauged")`. Holding out whole regions, which is closer to real use, gave `{python} nse("hbv_ungauged_region")` for the same model. [More](ungauged.qmd#random-groups-flatter-the-model)
+3. **Groundwater is the hard part.** The worst failures came from missing information, because the standard dataset hides Chalk that lies under clay. Adding a bedrock map helped, but did not finish the job. [More](ungauged.qmd#the-model-could-not-see-the-chalk)
+4. **Combining models that fail differently beat picking the best one.** Averaging a network that sees the bedrock with one that doesn't gave better scores than either. So did averaging HBV with TOPMODEL, though the gain was small. More on [ungauged](ungauged.qmd#adding-the-chalk-helped-some-rivers-and-hurt-others) and [gauged](gauged.qmd#two-models-are-a-little-better-than-one) rivers.
+5. **Live forecast rain needs correcting, and the correction must be kept up to date.** The Met Office forecast model gives more rain than gauges measure. Scaling it to measured totals raised median NSE for 2026 from 0.58 to 0.70 †. The same rivers score 0.81 on past weather. The excess changes through the year, so the first live flows came out too low. [More](live.qmd#forecast-rain-is-too-heavy)
+
+## Find your way around
+
+| Page | What it answers |
+| --- | --- |
+| [The work so far, in one read](account.qmd) | The whole project in one account |
+| [Everything we tried](tried.qmd) | One table: what was tried, what happened, kept or dropped |
+| [Gauged rivers](gauged.qmd), [ungauged rivers](ungauged.qmd), [going live](live.qmd) | The story behind each part, with figures |
+| [How the work was done](working.qmd) | Who did what, the safeguards, and mistakes in our own process |
+| [Methods](methods.md) | How the model works now |
+| [Decision records](adr/README.md) | Why each choice was made, and what else was considered |
+| [Map and scores](../index.html) | Flows and scores for each river |
+
+Scores and figures on these pages are calculated from the stored results each time the site is built. Numbers from experiments whose output was not kept are marked †.

@@ -27,8 +27,18 @@ jobs:
       - run: npm run build
         working-directory: site
 
-      - name: Check that there is a home page
-        run: test -f _site/index.html
+      # The documentation goes into _site/docs, after the map, which empties _site first.
+      - uses: astral-sh/setup-uv@v6
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: 1.11.10
+      - run: uv sync --locked --group docs
+      - run: uv run --group docs quarto render docs
+      - name: Copy the score tables that the result notes link to
+        run: mkdir -p _site/results && cp results/*.csv _site/results/
+
+      - name: Check that there is a home page and that links within the site work
+        run: test -f _site/index.html && test -f _site/docs/index.html && uv run python docs/_check_links.py _site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
