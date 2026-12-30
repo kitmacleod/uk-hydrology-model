@@ -17,7 +17,14 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["boto3>=1.40", "cfn-lint>=1.40", "pytest>=8", "pyyaml>=6", "towncrier>=25.8"]
+dev = [
+    "boto3>=1.40",
+    "cfn-lint>=1.40",
+    "matplotlib>=3.10",
+    "pytest>=8",
+    "pyyaml>=6",
+    "towncrier>=25.8",
+]
 
 [build-system]
 requires = ["hatchling"]
