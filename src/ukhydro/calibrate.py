@@ -17,7 +17,7 @@ import optax
 import pandas as pd
 import xarray as xr
 
-from ukhydro import camels, hbv, metrics, terrain, topmodel
+from ukhydro import __version__, camels, hbv, metrics, terrain, topmodel
 from ukhydro.protocol import PERIODS, select
 
 INPUTS = ["precipitation_cehgear", "pet_chess", "temperature_chess"]
@@ -206,7 +206,8 @@ def main() -> None:
         print(f"batch {k + 1} of {len(batches)} done", flush=True)
     table = pd.concat([t for t, _ in done])
     sims = xr.concat([s for _, s in done], "gauge_id")
-    sims.attrs = {"model": name, "split": "local", "git_commit": git_commit()}
+    sims.attrs = {"model": name, "split": "local", "git_commit": git_commit(),
+                  "version": __version__}
     args.out.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.out / f"{name}_parameters.csv", float_format="%.6g")
     sims.to_netcdf(args.out / f"{name}.nc")
