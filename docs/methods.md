@@ -127,6 +127,8 @@ The two models where there is a gauge, and their plain average ([more](results/t
 
 No measure is enough alone. NSE can be high while low flows are far out, and KGE can hide errors that cancel, so the measures are read side by side. A period is scored only where enough of its days have observed flow. For log NSE and the slope of the flow duration curve, 1% of mean observed flow is added before taking logs, so that dry days count.
 
+CAMELS-GB gives two baseflow indices, made with different methods. The website shows the UKCEH one (`baseflow_index_ceh`) for each catchment. The error above and the groundwater groups in the results use a digital filter (`baseflow_index`), which gives different values.
+
 ## Abstractions, discharges and transfers
 
 The model does not represent water that people take out, put back, store or move between rivers. Calibration can hide those effects inside the parameters. CAMELS-GB marks catchments in the UK Benchmark Network, where flow is close to natural, so the website reports them separately. The other catchments are not all heavily affected.
@@ -147,6 +149,10 @@ Live flows are less accurate than the scores above: see [the 2026 check](results
 
 ## Data and licence
 
-Contains data supplied by UK Centre for Ecology & Hydrology, British Geological Survey, Environment Agency, Natural Resources Wales and Scottish Environmental Protection Agency. Used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains Natural Resources Wales information © Natural Resources Wales and database right. © UK Centre for Ecology & Hydrology. © University of Bristol. Contains OS data © Crown copyright and database right 2026. Contains Environment Agency information © Environment Agency. Derived from UK bedrock hydrogeological mapping and UK superficial productivity mapping, BGS © UKRI.
+The code is under the [MIT licence](https://github.com/kitmacleod/uk-hydrology-model/blob/main/LICENSE). The data, and values derived from it, are not: they keep the licences below.
+
+Contains data supplied by UK Centre for Ecology & Hydrology, British Geological Survey, Environment Agency, Natural Resources Wales and Scottish Environmental Protection Agency. Used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains Natural Resources Wales information © Natural Resources Wales and database right. © UK Centre for Ecology & Hydrology. © University of Bristol. Contains OS data © Crown copyright and database right 2026. Contains Environment Agency information © Environment Agency. Derived from UK bedrock hydrogeological mapping and UK superficial productivity mapping, BGS © UKRI. Contains British Geological Survey materials © UKRI.
+
+The live run and its checks use Met Office UKV forecasts from the [Met Office's open data on AWS](https://registry.opendata.aws/met-office-uk-deterministic/), © British Crown copyright, the Met Office, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We averaged them over catchments and scaled the rain, and the values derived from them in `src/ukhydro/live_setup.npz` are shared under the same licence. They also use the Met Office's monthly district rainfall totals, and live river flows from the Environment Agency and the Scottish Environment Protection Agency (SEPA).
 
 Coxon, G. and others (2025). Catchment boundaries, daily and sub-daily hydrometeorological time series, groundwater level time series and attributes for 671 catchments in Great Britain (CAMELS-GB v2). NERC EDS Environmental Information Data Centre. [doi.org/10.5285/9a46d428-958f-4ac1-86eb-94eee70c0955](https://doi.org/10.5285/9a46d428-958f-4ac1-86eb-94eee70c0955)

@@ -39,7 +39,7 @@ function position(name: string, v: number, [lo, hi]: [number, number]): number {
 export async function showCatchment(panel: HTMLElement, m: Meta, c: Catchment): Promise<void> {
   closeCatchment();
   const facts = [["Area", whole(c.area, " km²")], ["Mean height", whole(c.elev, " m")], ["Rainfall", whole(c.rain, " mm a year")],
-    ["Baseflow index", c.bfi?.toFixed(2) ?? "–"], ["Urban", whole(c.urban, "%")], ["Reservoirs", whole(c.reservoirs, "")]];
+    ["Baseflow index (UKCEH)", c.bfi?.toFixed(2) ?? "–"], ["Urban", whole(c.urban, "%")], ["Reservoirs", whole(c.reservoirs, "")]];
   const head = html`<a class="back" href="#map">All catchments</a>
     <h1>${c.name}</h1>
     <p class="note">Gauge ${c.id}. ${c.natural ? "Near-natural: in the UK Benchmark Network, where people alter flow little." : "Not in the UK Benchmark Network of near-natural catchments, so abstractions, discharges or reservoirs may affect its flow."}</p>

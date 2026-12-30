@@ -170,3 +170,7 @@ footer p { margin: 0 0 0.3rem; }
   .page { padding: 1.25rem 1rem 2rem; }
   .card .wide { display: none; }
 }
+@media (max-width: 480px) {
+  header { flex-wrap: wrap; gap: 0; padding-top: 0.6rem; }
+  nav { margin-left: -0.5rem; }
+}

@@ -21,4 +21,4 @@ uv run python -m ukhydro.website data/camels_gb_v2 results site/public/data
 
 The second command re-runs HBV and stops if it no longer reproduces the stored scores. The map shapes only change with a new CAMELS-GB release: `sh scripts/boundaries.sh ../data/camels_gb_v2`, from `site/`.
 
-`.github/workflows/publish.yml` builds the site on every pull request. A push to `main` publishes it only once GitHub Pages is switched on, which has not been done.
+`.github/workflows/publish.yml` builds the site on every pull request. A push to `main` publishes it to <https://kitmacleod.github.io/uk-hydrology-model/>.
