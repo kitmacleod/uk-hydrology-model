@@ -3,7 +3,9 @@
 An hourly, near-real-time ensemble of hydrological models for the UK, built on open data.
 It starts with the 671 gauged catchments in CAMELS-GB v2 and extends to every river reach.
 
-**Status:** two models (HBV and TOPMODEL) running on past data. Results: [HBV per catchment](docs/results/hbv-local.md), [TOPMODEL and the average of both](docs/results/topmodel-local.md), [HBV learned from attributes](docs/results/hbv-regional.md). Nothing runs in real time yet.
+**See it:** [map and scores](https://kitmacleod.github.io/uk-hydrology-model/) and [documentation](https://kitmacleod.github.io/uk-hydrology-model/docs/).
+
+**Status:** two models (HBV and TOPMODEL) running on past data. Results: [HBV per catchment](docs/results/hbv-local.md), [TOPMODEL and the average of both](docs/results/topmodel-local.md), [HBV learned from attributes](docs/results/hbv-regional.md). HBV also runs once a day on live weather, but those flows are not on the website yet.
 
 - [What we tried and learned](docs/tried.qmd): readable as a website, see below
 - [Methods](docs/methods.md): how the model works and how well it does, kept in step with the code
@@ -23,9 +25,8 @@ The pages in `docs/` are built with [Quarto](https://quarto.org) 1.11.10 into `_
 uv run --group docs quarto preview docs
 ```
 
-Pull requests build it as a check. A push to `main` publishes it only once GitHub Pages is switched on, which has not been done.
+Pull requests build it as a check. A push to `main` publishes both to <https://kitmacleod.github.io/uk-hydrology-model/>.
 
 This is a research project. It does not replace official flood warnings.
 
-Contains data supplied by UK Centre for Ecology & Hydrology.
-Contains British Geological Survey materials © UKRI, under the Open Government Licence.
+The sources of the data, their licences and credits are listed under [Data and licence](docs/methods.md#data-and-licence).

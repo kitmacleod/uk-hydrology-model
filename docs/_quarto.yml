@@ -18,6 +18,7 @@ project:
 
 website:
   title: "UK hydrology model"
+  site-url: https://kitmacleod.github.io/uk-hydrology-model/docs/
   search: true
   bread-crumbs: false
   page-navigation: true
@@ -26,7 +27,8 @@ website:
       - text: "Map and scores"
         href: ../index.html
   page-footer:
-    left: "A research project. It does not replace official flood warnings. Contains data supplied by UK Centre for Ecology & Hydrology."
+    left: "A research project. It does not replace official flood warnings. Contains data supplied by UK Centre for Ecology & Hydrology. [Data and licence](/methods.md#data-and-licence)"
+    right: "[Code on GitHub](https://github.com/kitmacleod/uk-hydrology-model)"
   sidebar:
     contents:
       - text: "Overview"
