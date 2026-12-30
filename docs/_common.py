@@ -26,6 +26,11 @@ def below_zero(name: str) -> str:
     return str(int((docs.scores(name).nse < 0).sum()))
 
 
+def peak_timing(name: str) -> str:
+    """Median error in the timing of yearly peaks, in days."""
+    return f"{docs.scores(name).peak_timing.median():.1f}"
+
+
 def share_beating(name: str, *others: str) -> str:
     """Share of catchments where one table's NSE is above that of all the others."""
     d = pd.DataFrame({n: docs.scores(n).nse for n in (name, *others)}).dropna()

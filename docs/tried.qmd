@@ -60,7 +60,7 @@ Modelling is paused, so none of these is being worked on.
 | Not finished | What is missing |
 |:---------|:--------------------|
 | The GR models from INRAE, in the R package [airGR](https://hydrogr.github.io/airGR/) | Probably the next models to add. Not started |
-| What TOPMODEL's terrain data adds | A run with the same terrain for every catchment |
+| What TOPMODEL's terrain data adds | A run with the same terrain for every catchment. Not planned |
 | TOPMODEL for ungauged rivers | Learning its parameters from catchment attributes, as was done for HBV |
 | Checking our TOPMODEL against someone else's | Not started |
 | LSTM (machine learning) | Parked: one training run was estimated at 73 hours without a graphics card |

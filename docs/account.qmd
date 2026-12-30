@@ -6,7 +6,7 @@ title: "The work so far, in one read"
 from _common import *
 ```
 
-This is one account of the work done between 24 and 30 December 2026. It is written for someone who knows hydrology but has not used these models closely. Modelling is paused here so that the results can be read and questioned.
+This is one account of the work done between 24 and 30 December 2026. It assumes that you know rainfall–runoff modelling. Modelling is paused here so that the results can be read and questioned.
 
 ## In short
 
@@ -24,7 +24,7 @@ The data are from CAMELS-GB v2, which covers 671 catchments in Great Britain. We
 | Part | What it does | State |
 | --- | --- | --- |
 | HBV | Snow, soil and two groundwater stores, with 14 fitted parameters | Tested with and without gauges |
-| TOPMODEL | Runoff from ground that saturates, set by the shape of the land, with 8 fitted parameters | Tested with gauges only |
+| TOPMODEL | Saturation-excess runoff set by the topographic index, with an exponential store and 8 fitted parameters | Tested with gauges only |
 | Learned parameters | Small neural networks that set HBV's parameters from catchment attributes | Tested by leaving out whole regions |
 | Live run | HBV each day on Met Office forecast weather, compared with live gauges | First ran on 30 December 2026 |
 
@@ -44,25 +44,25 @@ Markdown(docs.model_scores())
 
 **The two models are close, and their plain average is slightly better.** The average beats both models in `{python} share_beating("hbv_topmodel_mean", "hbv_local", "topmodel_local")` of catchments, but adds only about 0.01 to the median NSE.
 
-**Neither model solves the peaks.** That matters most for floods. The highest 2% of flows are much closer in volume, so it is the largest single days that get flattened. Daily data cannot say how much of this is timing within the day.
+**Yearly peaks are too low in both.** The highest 2% of flows are much closer in volume, so it is the largest single days that get flattened. Rating uncertainty also matters most at high flows, and we took observed flow as true. Yearly peaks are typically `{python} peak_timing("hbv_local")` days out for HBV and `{python} peak_timing("topmodel_local")` for TOPMODEL, but daily data cannot judge timing properly.
 
 ### What the comparison taught us
 
 The overall scores hide real differences between the models:
 
-- **TOPMODEL is better in winter, HBV in autumn.** TOPMODEL has the smaller error in `{python} topmodel_wins("season", "winter")` of catchments in winter and `{python} topmodel_wins("season", "autumn")` in autumn. It assumes that the whole hillslope drains together. That is reasonable in a wet winter, and poor when dry ground is wetting up. The pattern fits this explanation but does not prove it.
+- **TOPMODEL is better in winter, HBV in autumn.** TOPMODEL has the smaller error in `{python} topmodel_wins("season", "winter")` of catchments in winter and `{python} topmodel_wins("season", "autumn")` in autumn. It treats the water table as a series of steady states, with the whole hillslope connected. That is reasonable in a wet winter, and poor when a dry catchment is wetting up. The pattern fits this explanation but does not prove it.
 - **In wet, near-natural catchments they do equally well.** Median NSE is `{python} nse_near_natural("topmodel_local", "wet")` for TOPMODEL and `{python} nse_near_natural("hbv_local", "wet")` for HBV, though TOPMODEL has fewer parameters.
-- **HBV can score well for the wrong reason.** Recessions show this best. When rain stops, flow *Q* falls at a rate close to *aQ^b^*. A simple linear store gives a *b* of 1:
+- **HBV can score well for the wrong reason.** Recessions show this best. Fitting −d*Q*/d*t* = *aQ^b^* after dry weather, a linear store gives a *b* of 1 and TOPMODEL's exponential store gives 2. Medians are:
 
 ```{python}
 Markdown(docs.table(["Catchments", "Observed *b*", "HBV", "TOPMODEL"], recession_exponents()))
 ```
 
-In dry catchments HBV has the better score but the wrong curve. TOPMODEL is closer everywhere, though neither matches the Chalk.
+In dry catchments HBV has the better score but the wrong curve. TOPMODEL is closer in every group, though neither matches the Chalk.
 
 ### How many parameters can flow support?
 
-We ran 50,000 random parameter sets of each model for 132 near-natural catchments and kept those that did nearly as well as the best. This is the GLUE approach of Beven and Binley. In the typical catchment, flow narrows down about `{python} identified("topmodel")` parameters in TOPMODEL and `{python} identified("hbv")` in HBV. Hundreds of different sets do almost equally well, so **a single "best" set should not be read as a description of the catchment.**
+We ran 50,000 random parameter sets of each model for 132 near-natural catchments and kept those that did nearly as well as the best. This follows GLUE (Beven and Binley, 1992). In the typical catchment, flow narrows down about `{python} identified("topmodel")` parameters in TOPMODEL and `{python} identified("hbv")` in HBV. Hundreds of different sets do almost equally well, so **a single "best" set should not be read as a description of the catchment.**
 
 One warning applies to both models. Each has a parameter that lets groundwater leave or enter. It is well identified in TOPMODEL, but it closes the water balance, so it can also soak up errors in rain, evaporation or flow.
 
@@ -92,7 +92,7 @@ The rain excess changes through the year. It was about 12% over the 12 months, b
 - **Nobody has independently reviewed the code or the results.** Claude wrote both.
 - **Scores are medians.** A single river can be far better or worse, and the [map](../index.html) shows each one for HBV.
 - **People's use of water is not modelled.** Calibration can hide abstractions, discharges and reservoirs inside the parameters.
-- **We have not shown that TOPMODEL's terrain data helps.** It has not been compared with giving every catchment the same terrain.
+- **We have not shown that TOPMODEL's terrain data helps.** That would need a run with the same topographic index for every catchment, which is not planned.
 - **Neighbouring catchments are not independent,** so small differences between models mean little.
 
 ## Where it could go next
@@ -109,7 +109,7 @@ The work so far also points to these:
 
 ### Questions where your judgement would help
 
-- Is flood peak, low flow or water balance the priority? The best model depends on the answer.
+- Which matters most next: the timing of peaks, low flows or the water balance?
 - Do the autumn and recession results match what you have seen in British catchments?
 - How should catchments that gain or lose groundwater be treated: modelled, corrected or set aside?
 
