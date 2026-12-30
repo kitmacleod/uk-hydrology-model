@@ -5,9 +5,18 @@ these choices:
 - recharge is worked out once per day from the soil store at the start of the day;
 - quick flow leaves the upper store before interflow, so no store can go negative;
 - `gw_loss`, which is not in standard HBV, lets groundwater leave or enter the catchment.
+
+The equations take the array library as `xp`. It is JAX unless told otherwise. With
+`xp=numpy` everything but `to_params` runs where JAX is not installed.
 """
-import jax
-import jax.numpy as jnp
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+if TYPE_CHECKING:
+    import jax
 
 PARAMS: dict[str, tuple[float, float]] = {
     "tt": (-2.0, 2.0),  # rain/snow and melt threshold, degC
@@ -26,14 +35,24 @@ PARAMS: dict[str, tuple[float, float]] = {
     "gw_loss": (-0.5, 0.5),  # groundwater loss, mm/day per 100 mm of lower store
 }
 LOG_SCALED = {"fc", "k0", "k1", "k2"}
+STORES = ("snow", "liquid", "soil", "upper", "lower")
 MAX_ROUTING_DAYS = 7
 # Most that groundwater gains may offset drainage of the lower store. Without a limit the
 # store would grow for ever; at one half, gains can at most double baseflow.
 MAX_GAIN = 0.5
 
 
+def array_library(xp=None):
+    if xp is None:
+        import jax.numpy as xp
+    return xp
+
+
 def to_params(raw: dict[str, jax.Array]) -> dict[str, jax.Array]:
     """Map unbounded numbers to parameters inside their ranges, with k0 > k1 > k2."""
+    import jax
+    import jax.numpy as jnp
+
     out: dict[str, jax.Array] = {}
     for name in ("k2", "k1", "k0", *(n for n in PARAMS if n not in ("k0", "k1", "k2"))):
         lo, hi = PARAMS[name]
@@ -48,53 +67,58 @@ def to_params(raw: dict[str, jax.Array]) -> dict[str, jax.Array]:
     return out
 
 
-def initial(params: dict[str, jax.Array]) -> dict[str, jax.Array]:
+def initial(params: dict[str, jax.Array], xp=None) -> dict[str, jax.Array]:
     """Starting stores: no snow, soil half full, lower store near balance."""
-    zero = jnp.zeros_like(params["fc"])
+    xp = array_library(xp)
+    zero = xp.zeros_like(params["fc"])
     drain = params["k2"] + params["gw_loss"] / 100
     return {"snow": zero, "liquid": zero, "soil": params["fc"] / 2, "upper": zero,
-            "lower": jnp.minimum(params["perc"], 0.5) / drain}
+            "lower": xp.minimum(params["perc"], 0.5) / drain}
 
 
-def routing_weights(maxbas: jax.Array) -> jax.Array:
+def routing_weights(maxbas: jax.Array, xp=None) -> jax.Array:
     """Share of a day's runoff leaving on each of the next days, from a triangle `maxbas` long."""
-    edges = jnp.arange(MAX_ROUTING_DAYS + 1, dtype=maxbas.dtype)
-    x = jnp.clip(edges.reshape((-1,) + (1,) * maxbas.ndim) / maxbas, 0, 1)
-    cumulative = jnp.where(x < 0.5, 2 * x**2, 1 - 2 * (1 - x) ** 2)
-    return jnp.diff(cumulative, axis=0)
+    xp = array_library(xp)
+    edges = xp.arange(MAX_ROUTING_DAYS + 1, dtype=maxbas.dtype)
+    x = xp.clip(edges.reshape((-1,) + (1,) * maxbas.ndim) / maxbas, 0, 1)
+    cumulative = xp.where(x < 0.5, 2 * x**2, 1 - 2 * (1 - x) ** 2)
+    return xp.diff(cumulative, axis=0)
 
 
-def _route(runoff: jax.Array, maxbas: jax.Array) -> jax.Array:
-    w = routing_weights(maxbas)
+def route(runoff: jax.Array, maxbas: jax.Array, xp=None) -> jax.Array:
+    """Spread each day's runoff over the following days."""
+    xp = array_library(xp)
+    w = routing_weights(maxbas, xp)
     n, lag = runoff.shape[0], MAX_ROUTING_DAYS - 1
     # Runoff before the first day is taken as equal to the first day's.
-    padded = jnp.concatenate([jnp.repeat(runoff[:1], lag, axis=0), runoff])
+    padded = xp.concatenate([xp.repeat(runoff[:1], lag, axis=0), runoff])
     return sum(w[i] * padded[lag - i:lag - i + n] for i in range(MAX_ROUTING_DAYS))
 
 
-def step(c: dict[str, jax.Array], s: dict[str, jax.Array], p, pet, t):
+def step(c: dict[str, jax.Array], s: dict[str, jax.Array], p, pet, t, xp=None):
     """One day. Returns the new stores and the day's fluxes, in mm."""
+    xp = array_library(xp)
     cold = t <= c["tt"]
-    melt = jnp.minimum(c["cfmax"] * jnp.maximum(t - c["tt"], 0), s["snow"])
-    freeze = jnp.minimum(c["cfr"] * c["cfmax"] * jnp.maximum(c["tt"] - t, 0), s["liquid"])
-    snow = s["snow"] + jnp.where(cold, p, 0) + freeze - melt
-    liquid = s["liquid"] + jnp.where(cold, 0, p) + melt - freeze
-    to_soil = jnp.maximum(liquid - c["cwh"] * snow, 0)
+    melt = xp.minimum(c["cfmax"] * xp.maximum(t - c["tt"], 0), s["snow"])
+    freeze = xp.minimum(c["cfr"] * c["cfmax"] * xp.maximum(c["tt"] - t, 0), s["liquid"])
+    snow = s["snow"] + xp.where(cold, p, 0) + freeze - melt
+    liquid = s["liquid"] + xp.where(cold, 0, p) + melt - freeze
+    to_soil = xp.maximum(liquid - c["cwh"] * snow, 0)
     liquid = liquid - to_soil
 
     # The lower limit keeps the gradient with respect to beta finite when the soil is dry.
-    wetness = jnp.clip(s["soil"] / c["fc"], 1e-6, 1)
+    wetness = xp.clip(s["soil"] / c["fc"], 1e-6, 1)
     recharge = to_soil * wetness ** c["beta"]
     soil = s["soil"] + to_soil - recharge
-    spill = jnp.maximum(soil - c["fc"], 0)
+    spill = xp.maximum(soil - c["fc"], 0)
     soil = soil - spill
-    evaporation = jnp.minimum(pet * jnp.minimum(soil / (c["lp"] * c["fc"]), 1), soil)
+    evaporation = xp.minimum(pet * xp.minimum(soil / (c["lp"] * c["fc"]), 1), soil)
     soil = soil - evaporation
 
     upper = s["upper"] + recharge + spill
-    perc = jnp.minimum(c["perc"], upper)
+    perc = xp.minimum(c["perc"], upper)
     upper = upper - perc
-    q0 = c["k0"] * jnp.maximum(upper - c["uzl"], 0)
+    q0 = c["k0"] * xp.maximum(upper - c["uzl"], 0)
     upper = upper - q0
     q1 = c["k1"] * upper
     upper = upper - q1
@@ -108,20 +132,39 @@ def step(c: dict[str, jax.Array], s: dict[str, jax.Array], p, pet, t):
     return stores, {"unrouted": q0 + q1 + q2, "evaporation": evaporation, "gw_loss": loss}
 
 
-def simulate(params: dict[str, jax.Array], p, pet, t) -> tuple[jax.Array, dict[str, jax.Array]]:
+def run(step, start: dict, weather: tuple, xp) -> dict:
+    """Apply `step` day by day. Returns the stores and fluxes, each with time first."""
+    def day(stores, today):
+        stores, fluxes = step(stores, *today)
+        return stores, stores | fluxes
+
+    if xp is np:
+        days = []
+        for today in zip(*weather):
+            start, out = day(start, today)
+            days.append(out)
+        return {k: np.stack([d[k] for d in days]) for k in days[0]}
+
+    import jax
+    return jax.lax.scan(day, start, weather)[1]
+
+
+def simulate(params: dict[str, jax.Array], p, pet, t, start: dict[str, jax.Array] | None = None,
+             xp=None) -> tuple[jax.Array, dict[str, jax.Array]]:
     """Run the model on time-first daily arrays (mm, mm, degC) with any trailing dimensions.
 
     Returns routed flow in mm/day, and a dictionary holding each store at the end of each
     day plus the daily fluxes `unrouted`, `evaporation` and `gw_loss`.
     Inputs must have no gaps: a missing value makes everything after it NaN.
+
+    `start` holds the five stores to begin from, such as the last day of an earlier run, in
+    place of `initial`. Routing does not remember earlier runoff, so the first six days of
+    routed flow are approximate either way.
     """
-    p, pet, t = (jnp.asarray(x) for x in (p, pet, t))
-    shape = jnp.broadcast_shapes(p.shape[1:], params["fc"].shape)
-    start = {k: jnp.broadcast_to(v, shape) for k, v in initial(params).items()}
-
-    def day(stores, weather):
-        stores, fluxes = step(params, stores, *weather)
-        return stores, stores | fluxes
-
-    _, out = jax.lax.scan(day, start, (p, pet, t))
-    return _route(out["unrouted"], params["maxbas"]), out
+    xp = array_library(xp)
+    p, pet, t = (xp.asarray(x) for x in (p, pet, t))
+    shape = np.broadcast_shapes(p.shape[1:], params["fc"].shape)
+    start = initial(params, xp) if start is None else {k: start[k] for k in STORES}
+    start = {k: xp.broadcast_to(xp.asarray(v), shape) for k, v in start.items()}
+    out = run(lambda s, *today: step(params, s, *today, xp=xp), start, (p, pet, t), xp)
+    return route(out["unrouted"], params["maxbas"], xp), out
