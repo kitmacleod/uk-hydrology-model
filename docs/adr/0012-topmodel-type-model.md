@@ -1,6 +1,6 @@
 # 0012. TOPMODEL-type model as the second ensemble member
 
-**Status:** Proposed, 30 December 2026. Kit asked for a simpler model such as TOPMODEL before the LSTM. The choices below are not yet confirmed.
+**Status:** Accepted by Kit, 30 December 2026
 
 ## Context
 The second member of the ensemble (0005) should turn rain into flow in a different way from HBV. In [TOPMODEL](https://doi.org/10.1080/02626667909491834) (Beven and Kirkby, 1979), ground that is low or gently sloping saturates first, and rain falling there runs straight off.
