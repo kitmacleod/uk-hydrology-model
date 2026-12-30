@@ -2,6 +2,8 @@
 
 29 December 2026. 620 catchments fitted on 1988–1997. Test period 1998–2008, never used in fitting. Later years stay locked.
 
+<!-- generated: hbv-local-scores -->
+
 | Median | Train | Validation | Test |
 | --- | --- | --- | --- |
 | Catchments | 620 | 484 | 615 |
@@ -10,6 +12,8 @@
 | Flow bias | 0.3% | -0.1% | -0.2% |
 | Error in yearly peak | -18% | -17% | -20% |
 | Bias on low-flow days | 17% | 16% | 25% |
+
+<!-- end -->
 
 **Against published results.** [Lees et al. (2021)](https://hess.copernicus.org/articles/25/5517/2021/) report test medians of 0.88 for an LSTM and about 0.78 to 0.81 for four conceptual models, read from the differences quoted in their text. This is a rough comparison: they score 518 catchments, and the conceptual models were calibrated over years that include the test period.
 
