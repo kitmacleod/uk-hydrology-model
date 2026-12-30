@@ -112,3 +112,13 @@ def test_to_params_stays_in_range():
     out = tm.to_params({k: jnp.asarray(rng.normal(0, 5, 2000)) for k in tm.PARAMS})
     for k, (lo, hi) in tm.PARAMS.items():
         assert out[k].min() >= lo - 1e-9 and out[k].max() <= hi + 1e-9, k
+
+
+def test_restart_continues_the_same_run():
+    p, pet, t = weather(500)
+    pars = params()
+    whole, out = tm.simulate(pars, p, pet, t, SHARE)
+    stores = {k: out[k][299] for k in tm.STORES}
+    _, later = tm.simulate(pars, p[300:], pet[300:], t[300:], SHARE, start=stores)
+    for k in (*tm.STORES, "unrouted"):
+        np.testing.assert_allclose(later[k], out[k][300:], rtol=1e-9)
