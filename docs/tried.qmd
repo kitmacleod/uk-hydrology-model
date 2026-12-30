@@ -16,6 +16,8 @@ One line for each thing tried, including what was dropped or never finished. NSE
 | TOPMODEL, a second model where low and gently sloping ground saturates first | NSE `{python} nse("topmodel_local")` with 8 fitted parameters to HBV's 14; yearly peaks a little closer | **Kept** as the second model |
 | Plain average of HBV and TOPMODEL | NSE `{python} nse("hbv_topmodel_mean")`; beats both models in `{python} share_beating("hbv_topmodel_mean", "hbv_local", "topmodel_local")` of catchments | **Kept** |
 | Terrain for TOPMODEL with all water sent to one downhill neighbour | Replaced before any model was scored | **Dropped** for sharing water between all lower neighbours |
+| Comparing where HBV and TOPMODEL go wrong | TOPMODEL is better in winter, HBV in autumn and in drier catchments | [Guides what to try next](gauged.qmd#each-model-is-better-at-different-times) |
+| Faster summer drying in TOPMODEL, to cure its wet autumns | Autumn flows 10% too high, not 8%, and median NSE for 1975–1980 fell from 0.78 to 0.76 † | **Dropped** |
 | Three times as many fitting steps, or another random seed | On eight catchments, median NSE moved by at most 0.001 and KGE by up to 0.012 † | Not needed |
 | Letting groundwater flow in without a limit, as first planned | The model's lower store could grow for ever | **Dropped**: gains are capped |
 | Judging models by NSE alone | It hides errors in low flows and timing | **Replaced** by a [scorecard](adr/0015-scorecard.md) of 13 measures |

@@ -32,6 +32,18 @@ def share_beating(name: str, *others: str) -> str:
     return docs.percent(100 * (d[name] > d[list(others)].max(axis=1)).mean())
 
 
+def topmodel_wins(kind: str, name: str, group: str = "all") -> str:
+    """Share of catchments where TOPMODEL has a smaller error than HBV in the test years."""
+    d = pd.read_csv(docs.ROOT / "results/compare_test.csv").set_index(["kind", "class", "group", "model"])
+    return docs.percent(100 * d.better[kind, name, group, "topmodel"])
+
+
+def identified(model: str) -> str:
+    """Parameters the flow record narrows down (distance over 0.2) in the median catchment."""
+    d = pd.read_csv(docs.ROOT / f"results/glue_{model}.csv").filter(regex="^d_(?!.*_(half|twice)$)")
+    return f"{(d > 0.2).sum(axis=1).median():.0f} of {d.shape[1]}"
+
+
 def baseflow_index() -> pd.Series:
     """The `baseflow_index_ceh` attribute, from the website's data."""
     data = json.loads((docs.ROOT / "site/public/data/catchments.json").read_text())

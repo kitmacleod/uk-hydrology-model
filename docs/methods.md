@@ -133,13 +133,14 @@ The model does not represent water that people take out, put back, store or move
 
 ## The daily live run
 
-This is built but not yet running on AWS. Once a day it reads the past day's rain and temperature from the Met Office's UKV forecasts and runs HBV for the calibrated catchments. UKV gives more rain than gauges measure, so its rain is scaled to the Met Office's measured district totals. Evaporation is estimated from temperature. Flows are compared with live gauges in England and Scotland, whose values are provisional.
+This has run on AWS since 30 December 2026. Once a day it reads the past day's rain and temperature from the Met Office's UKV forecasts and runs HBV for the calibrated catchments. UKV gives more rain than gauges measure, so its rain is scaled to the Met Office's measured district totals. Evaporation is estimated from temperature. Flows are compared with live gauges in England and Scotland, whose values are provisional.
 
 Live flows are less accurate than the scores above: see [the 2026 check](results/live-inputs.md). The design is in [decision record 0013](adr/0013-daily-live-run-on-aws.md).
 
 ## Known weaknesses
 
 - Yearly peaks are usually too low, and low flows too high.
+- TOPMODEL gives too much flow in autumn and too little in spring. HBV gets the shape of recessions wrong in drier catchments. See [where each does better](results/compare-models.md).
 - Where water crosses the catchment boundary underground, the model can fail. Costa Beck and Elmswell Beck have more runoff than rain.
 - Rivers without a gauge do worse than gauged ones, most of all where groundwater feeds the river.
 - Neither model has been compared with an independent version of it.

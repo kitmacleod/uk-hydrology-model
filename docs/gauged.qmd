@@ -51,8 +51,20 @@ On its own it scores `{python} nse("topmodel_local")`, against `{python} nse("hb
 
 **We don't yet know why it works.** We have not tested how much the terrain data itself helps, compared with giving every catchment the same terrain.
 
+## Each model is better at different times
+
+![Share of catchments where TOPMODEL has the smaller error, by season, wetness and whether flow is rising or falling.](results/figures/who-is-better.png)
+
+**TOPMODEL does best in winter and after wet weather. HBV does best when dry ground is wetting up.** In the test years, TOPMODEL has the smaller error in `{python} topmodel_wins("season", "winter")` of catchments in winter, but only `{python} topmodel_wins("season", "autumn")` in autumn. That fits the theory, because TOPMODEL assumes the whole hillslope is connected. We have not shown that this is the cause.
+
+**A better score is not always for the right reason.** HBV scores better in drier catchments, yet after rain its flow falls away in the wrong pattern there. TOPMODEL is closer to the measured pattern.
+
+**Flow alone cannot pin down every parameter.** In the typical near-natural catchment, the flow record narrows down about `{python} identified("topmodel")` TOPMODEL parameters and `{python} identified("hbv")` HBV ones. The snow parameters are not pinned down in either model. The next step suggested is to remove parameters before adding any.
+
+**One explanation was ruled out.** TOPMODEL gives too much flow in autumn. We thought its soil might dry too little in summer, but letting it dry faster made autumn worse †.
+
 ## What was not done
 
 We planned to check our HBV against someone else's version. The download was blocked by the coding session's safety checks and not retried. Our own tests show that the model neither creates nor loses water, but an independent check is still missing. The same is true of our TOPMODEL.
 
-Details: result notes for [HBV](results/hbv-local.md) and [TOPMODEL](results/topmodel-local.md), decision records [0008](adr/0008-hbv-structure-and-calibration.md) and [0012](adr/0012-topmodel-type-model.md).
+Details: result notes for [HBV](results/hbv-local.md), [TOPMODEL](results/topmodel-local.md), and the [comparison of the two](results/compare-models.md), decision records [0008](adr/0008-hbv-structure-and-calibration.md) and [0012](adr/0012-topmodel-type-model.md).

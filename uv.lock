@@ -2299,6 +2299,7 @@ dependencies = [
 dev = [
     { name = "boto3" },
     { name = "cfn-lint" },
+    { name = "matplotlib" },
     { name = "pytest" },
     { name = "pyyaml" },
     { name = "towncrier" },
@@ -2328,6 +2329,7 @@ requires-dist = [
 dev = [
     { name = "boto3", specifier = ">=1.40" },
     { name = "cfn-lint", specifier = ">=1.40" },
+    { name = "matplotlib", specifier = ">=3.10" },
     { name = "pytest", specifier = ">=8" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "towncrier", specifier = ">=25.8" },

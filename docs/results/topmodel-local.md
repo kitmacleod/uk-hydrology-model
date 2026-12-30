@@ -28,12 +28,14 @@
 | 0.6 to 0.8 | 174 | 0.83 | 0.82 | 0.86 |
 | Above 0.8 | 39 | 0.81 | 0.79 | 0.84 |
 
+[Where each model does better or worse](compare-models.md) looks behind these medians.
+
 **Weaknesses**
 - Yearly peaks are too low in both models. TOPMODEL is a little closer (-16% against -20%), and the average falls between them.
 - Four catchments score below zero in both models: Costa Beck, Elmswell Beck, the Gypsey Race and the Stour at Kedington. The first two have more runoff than rain, so water reaches them from outside the boundary.
 - On the Gypsey Race and the Stour, TOPMODEL is much worse than HBV. On the Idle and Brompton Beck it is much better.
 - 85 catchments have a parameter at the end of its range, most often `cfmax` (36) and `qsat` (33).
-- We have not tested how much the topographic index itself helps, compared with giving every catchment the same one.
+- Similar scores say little about whether the structure is right. Many parameter sets fit almost equally well.
 - Our TOPMODEL has not been compared with another implementation.
 
 **Reproduce**

@@ -44,6 +44,8 @@ website:
             href: results/hbv-local.md
           - text: "Result notes: TOPMODEL"
             href: results/topmodel-local.md
+          - text: "Result notes: HBV against TOPMODEL"
+            href: results/compare-models.md
           - text: "Result notes: ungauged rivers"
             href: results/hbv-regional.md
           - text: "Result notes: live weather"
