@@ -9,7 +9,19 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
       - run: uv run cfn-lint infra/bootstrap.yaml
       - run: uv run pytest -q
+      - name: Generated documentation is up to date
+        run: uv run python -m ukhydro.docs --check
+      - name: The change has a note for the changelog
+        if: github.ref != 'refs/heads/main'
+        run: |
+          if git diff --quiet origin/main... -- src infra site/src results; then
+            echo "Nothing that needs a note."
+          else
+            uv run towncrier check --compare-with origin/main
+          fi

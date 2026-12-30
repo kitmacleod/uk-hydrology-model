@@ -1,0 +1,99 @@
+# Methods
+
+This project is building a near-real-time ensemble of hydrological models for the UK, on open data. The first member, an HBV-type model, runs on past data. Nothing here is live yet.
+
+<!-- generated: version -->
+
+Describes version 0.1.0 of the code.
+
+<!-- end -->
+
+## Model
+
+HBV is a conceptual rainfall–runoff model. Snow, soil and two groundwater stores turn daily rain, potential evaporation and temperature into river flow. Ours follows [Seibert and Vis (2012)](https://hess.copernicus.org/articles/16/3315/2012/), with one addition: groundwater can leave or enter the catchment (`gw_loss`).
+
+<!-- generated: hbv-parameters -->
+
+| Parameter | Meaning | Lowest | Highest |
+| --- | --- | --- | --- |
+| `tt` | rain/snow and melt threshold, °C | -2 | 2 |
+| `cfmax` | melt factor, mm/°C/day | 0.5 | 8 |
+| `cfr` | refreezing, fraction of cfmax | 0 | 0.1 |
+| `cwh` | water held in snow, fraction of snow | 0 | 0.2 |
+| `fc` | soil storage, mm | 50 | 800 |
+| `lp` | soil wetness at which evaporation reaches potential | 0.2 | 1 |
+| `beta` | recharge shape | 1 | 6 |
+| `perc` | percolation to the lower store, mm/day | 0 | 10 |
+| `uzl` | upper-store threshold for quick flow, mm | 0 | 100 |
+| `k0` | quick flow, per day | 0.05 | 0.9 |
+| `k1` | interflow, per day | 0.01 | 0.4 |
+| `k2` | baseflow, per day | 0.0005 | 0.1 |
+| `maxbas` | triangular routing length, days | 1 | 7 |
+| `gw_loss` | groundwater loss, mm/day per 100 mm of lower store | -0.5 | 0.5 |
+
+<!-- end -->
+
+## Data
+
+Rain (CEH-GEAR), evaporation and temperature (CHESS) and observed flow come from CAMELS-GB v2, which covers 671 catchments in Great Britain. It has none in Northern Ireland. Catchments with too little flow in the training period are left out.
+
+## Periods
+
+<!-- generated: periods -->
+
+| Use | From | To |
+| --- | --- | --- |
+| Warm-up | 1 October 1970 | 31 December 1974 |
+| Validation | 1 January 1975 | 31 December 1980 |
+| Train | 1 January 1988 | 31 December 1997 |
+| Test | 1 January 1998 | 31 December 2008 |
+| Locked | 1 January 2009 | 30 September 2022 |
+
+<!-- end -->
+
+The test years are never used in fitting, so test scores are the ones to judge the model by. The locked years are kept for a final evaluation.
+
+## Setting the parameters
+
+**Where there is a gauge**, each catchment is fitted separately to its own flow in the training years, from many random starts. The start that does best in the validation years is kept, or the best training score where there is too little flow in those years.
+
+**Where there is no gauge**, a small neural network sets HBV's parameters from the catchment's topography, soil, land cover, geology and climate. The flows from several networks are averaged. Some networks also see which aquifers lie beneath the catchment. To test this fairly, Great Britain is split into regions and each region in turn is left out of training.
+
+<!-- generated: settings -->
+
+| Setting | Value |
+| --- | --- |
+| Flow needed to use or score a period | 80% of days |
+| Calibration: random starts per catchment | 16 |
+| Calibration: optimiser steps | 300 |
+| Learned parameters: most inputs to a network | 46 |
+| Learned parameters: hidden layers | 64 and 64 units |
+
+<!-- end -->
+
+## Scores
+
+Medians over the test years:
+
+<!-- generated: summary-scores -->
+
+| River treated as | Catchments | NSE | KGE | Error in yearly peak | Bias on low-flow days | Catchments with NSE below 0 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gauged: calibrated on its own flow | 615 | 0.83 | 0.88 | -20% | 25% | 6 |
+| Ungauged: learned, whole region held out | 615 | 0.76 | 0.78 | -24% | 36% | 36 |
+| Ungauged: copied from the nearest gauge outside the region | 615 | 0.55 | 0.60 | -18% | 29% | 114 |
+
+<!-- end -->
+
+## Known weaknesses
+
+- Yearly peaks are usually too low, and low flows too high.
+- Where water crosses the catchment boundary underground, the model can fail. Costa Beck and Elmswell Beck have more runoff than rain.
+- Rivers without a gauge do worse than gauged ones, most of all where groundwater feeds the river.
+- The code has not yet been compared with an independent HBV.
+
+## Data and licence
+
+Contains data supplied by UK Centre for Ecology & Hydrology, British Geological Survey, Environment Agency, Natural Resources Wales and Scottish Environmental Protection Agency. Used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains Natural Resources Wales information © Natural Resources Wales and database right. © UK Centre for Ecology & Hydrology. © University of Bristol. Contains Environment Agency information © Environment Agency. Derived from UK bedrock hydrogeological mapping and UK superficial productivity mapping, BGS © UKRI.
+
+Coxon, G. and others (2025). Catchment boundaries, daily and sub-daily hydrometeorological time series, groundwater level time series and attributes for 671 catchments in Great Britain (CAMELS-GB v2). NERC EDS Environmental Information Data Centre. [doi.org/10.5285/9a46d428-958f-4ac1-86eb-94eee70c0955](https://doi.org/10.5285/9a46d428-958f-4ac1-86eb-94eee70c0955)

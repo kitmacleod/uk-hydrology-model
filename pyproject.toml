@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["boto3>=1.40", "cfn-lint>=1.40", "pytest>=8", "pyyaml>=6"]
+dev = ["boto3>=1.40", "cfn-lint>=1.40", "pytest>=8", "pyyaml>=6", "towncrier>=25.8"]
 
 [build-system]
 requires = ["hatchling"]
@@ -26,3 +26,33 @@ packages = ["src/ukhydro"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.towncrier]
+package = "ukhydro"
+package_dir = "src"
+directory = "changes"
+filename = "CHANGELOG.md"
+start_string = "<!-- releases start here -->\n"
+title_format = "## {version} ({project_date})"
+issue_format = "{issue}"
+underlines = ["", "", ""]
+
+[[tool.towncrier.type]]
+directory = "results"
+name = "Simulated flows or scores"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+showcontent = true
