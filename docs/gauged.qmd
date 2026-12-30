@@ -31,7 +31,7 @@ Published work gives some context. [Lees et al. (2021)](https://hess.copernicus.
 
 ## What we learned
 
-**High flows come out too low, and low flows too high.** The typical yearly peak is `{python} docs.percent(-docs.scores("hbv_local").peak_error.median())` too low, and flow on the driest days is `{python} docs.percent(docs.scores("hbv_local").low_flow_bias.median())` too high. One overall score hides this.
+**High flows come out too low, and low flows too high.** The typical yearly peak is `{python} docs.percent(-docs.scores("hbv_local").peak_error.median())` too low, and flow on the driest days is `{python} docs.percent(docs.scores("hbv_local").low_flow_bias.median())` too high. One overall score hides this, so every model is now judged on [a scorecard of 13 measures](adr/0015-scorecard.md).
 
 **The fit is settled.** On eight catchments, three times as many steps or a different random seed barely changed the scores †. More computing would not help. Better inputs or a different model might.
 

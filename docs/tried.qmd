@@ -15,6 +15,7 @@ One line for each thing tried, including what was dropped or never finished. NSE
 | HBV fitted to each catchment, from 16 random starts | NSE `{python} nse("hbv_local")`; below zero in `{python} below_zero("hbv_local")` of `{python} str(docs.scores("hbv_local").nse.count())` catchments | **Kept** |
 | Three times as many fitting steps, or another random seed | On eight catchments, median NSE moved by at most 0.001 and KGE by up to 0.012 † | Not needed |
 | Letting groundwater flow in without a limit, as first planned | The model's lower store could grow for ever | **Dropped**: gains are capped |
+| Judging models by NSE alone | It hides errors in low flows and timing | **Replaced** by a [scorecard](adr/0015-scorecard.md) of 13 measures |
 | Checking against someone else's HBV code | The download was blocked by the coding session's safety checks, and not retried | **Not done** |
 
 ## Ungauged rivers
