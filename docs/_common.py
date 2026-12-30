@@ -26,6 +26,12 @@ def below_zero(name: str) -> str:
     return str(int((docs.scores(name).nse < 0).sum()))
 
 
+def share_beating(name: str, *others: str) -> str:
+    """Share of catchments where one table's NSE is above that of all the others."""
+    d = pd.DataFrame({n: docs.scores(n).nse for n in (name, *others)}).dropna()
+    return docs.percent(100 * (d[name] > d[list(others)].max(axis=1)).mean())
+
+
 def baseflow_index() -> pd.Series:
     """The `baseflow_index_ceh` attribute, from the website's data."""
     data = json.loads((docs.ROOT / "site/public/data/catchments.json").read_text())

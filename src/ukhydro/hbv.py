@@ -95,16 +95,21 @@ def route(runoff: jax.Array, maxbas: jax.Array, xp=None) -> jax.Array:
     return sum(w[i] * padded[lag - i:lag - i + n] for i in range(MAX_ROUTING_DAYS))
 
 
+def snow_step(c: dict, snow, liquid, p, t, xp):
+    """Rain, snowfall, melt and refreezing. Returns snow, liquid water in it, and water let go."""
+    cold = t <= c["tt"]
+    melt = xp.minimum(c["cfmax"] * xp.maximum(t - c["tt"], 0), snow)
+    freeze = xp.minimum(c["cfr"] * c["cfmax"] * xp.maximum(c["tt"] - t, 0), liquid)
+    snow = snow + xp.where(cold, p, 0) + freeze - melt
+    liquid = liquid + xp.where(cold, 0, p) + melt - freeze
+    out = xp.maximum(liquid - c["cwh"] * snow, 0)
+    return snow, liquid - out, out
+
+
 def step(c: dict[str, jax.Array], s: dict[str, jax.Array], p, pet, t, xp=None):
     """One day. Returns the new stores and the day's fluxes, in mm."""
     xp = array_library(xp)
-    cold = t <= c["tt"]
-    melt = xp.minimum(c["cfmax"] * xp.maximum(t - c["tt"], 0), s["snow"])
-    freeze = xp.minimum(c["cfr"] * c["cfmax"] * xp.maximum(c["tt"] - t, 0), s["liquid"])
-    snow = s["snow"] + xp.where(cold, p, 0) + freeze - melt
-    liquid = s["liquid"] + xp.where(cold, 0, p) + melt - freeze
-    to_soil = xp.maximum(liquid - c["cwh"] * snow, 0)
-    liquid = liquid - to_soil
+    snow, liquid, to_soil = snow_step(c, s["snow"], s["liquid"], p, t, xp)
 
     # The lower limit keeps the gradient with respect to beta finite when the soil is dry.
     wetness = xp.clip(s["soil"] / c["fc"], 1e-6, 1)

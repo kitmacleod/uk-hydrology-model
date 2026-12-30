@@ -1,6 +1,6 @@
 # Methods
 
-This project is building a near-real-time ensemble of hydrological models for the UK, on open data. The first member, an HBV-type model, runs on past data. Nothing here is live yet.
+This project is building a near-real-time ensemble of hydrological models for the UK, on open data. Its first two members, an HBV-type and a TOPMODEL-type model, run on past data. Nothing here is live yet.
 
 <!-- generated: version -->
 
@@ -33,9 +33,28 @@ HBV is a conceptual rainfall–runoff model. Snow, soil and two groundwater stor
 
 <!-- end -->
 
+## Second model
+
+The second member is a TOPMODEL-type model ([decision record](adr/0012-topmodel-type-model.md)). Ground that is low or gently sloping saturates first. Rain on saturated ground runs off, and the rest drains slowly to the river. How much ground is saturated on a given day comes from the shape of each catchment's own terrain. Snow and routing are the same as in HBV. So far it runs only where there is a gauge to calibrate on.
+
+<!-- generated: topmodel-parameters -->
+
+| Parameter | Meaning | Lowest | Highest |
+| --- | --- | --- | --- |
+| `tt` | rain/snow and melt threshold, °C | -2 | 2 |
+| `cfmax` | melt factor, mm/°C/day | 0.5 | 8 |
+| `srmax` | water the root zone holds, mm | 5 | 500 |
+| `m` | how fast drainage falls as the ground dries, mm | 3 | 500 |
+| `qsat` | drainage to the river when just saturated, mm/day | 0.1 | 200 |
+| `td` | delay in the unsaturated zone, days per 100 mm of deficit | 0.01 | 100 |
+| `leak` | share of drainage lost to groundwater elsewhere; negative is a gain | -1 | 0.9 |
+| `maxbas` | triangular routing length, days | 1 | 7 |
+
+<!-- end -->
+
 ## Data
 
-Rain (CEH-GEAR), evaporation and temperature (CHESS) and observed flow come from CAMELS-GB v2, which covers 671 catchments in Great Britain. It has none in Northern Ireland. Catchments with too little flow in the training period are left out.
+Rain (CEH-GEAR), evaporation and temperature (CHESS) and observed flow come from CAMELS-GB v2, which covers 671 catchments in Great Britain. It has none in Northern Ireland. Catchments with too little flow in the training period are left out. The terrain for TOPMODEL is Ordnance Survey Terrain 50.
 
 ## Periods
 
@@ -85,6 +104,25 @@ Medians over the test years:
 
 <!-- end -->
 
+The two models where there is a gauge, and their plain average ([more](results/topmodel-local.md)):
+
+<!-- generated: model-scores -->
+
+| Test medians | HBV | TOPMODEL | Average of both |
+| --- | --- | --- | --- |
+| Catchments | 615 | 615 | 615 |
+| NSE | 0.83 | 0.82 | 0.84 |
+| KGE | 0.88 | 0.88 | 0.88 |
+| NSE of log flow | 0.85 | 0.82 | 0.88 |
+| Flow bias | -0.2% | -1.0% | -0.5% |
+| Error in yearly peak | -20% | -16% | -18% |
+| Highest 2% of flows, error | -5% | -3% | -5% |
+| Slope of flow duration curve, error | -7% | 0% | -4% |
+| Lowest 30% of flows, error | 9% | -6% | 5% |
+| Catchments with NSE below 0 | 6 | 4 | 4 |
+
+<!-- end -->
+
 <!-- site: measures -->
 
 No measure is enough alone. NSE can be high while low flows are far out, and KGE can hide errors that cancel, so the measures are read side by side. A period is scored only where enough of its days have observed flow. For log NSE and the slope of the flow duration curve, 1% of mean observed flow is added before taking logs, so that dry days count.
@@ -98,10 +136,10 @@ The model does not represent water that people take out, put back, store or move
 - Yearly peaks are usually too low, and low flows too high.
 - Where water crosses the catchment boundary underground, the model can fail. Costa Beck and Elmswell Beck have more runoff than rain.
 - Rivers without a gauge do worse than gauged ones, most of all where groundwater feeds the river.
-- The code has not yet been compared with an independent HBV.
+- Neither model has been compared with an independent version of it.
 
 ## Data and licence
 
-Contains data supplied by UK Centre for Ecology & Hydrology, British Geological Survey, Environment Agency, Natural Resources Wales and Scottish Environmental Protection Agency. Used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains Natural Resources Wales information © Natural Resources Wales and database right. © UK Centre for Ecology & Hydrology. © University of Bristol. Contains Environment Agency information © Environment Agency. Derived from UK bedrock hydrogeological mapping and UK superficial productivity mapping, BGS © UKRI.
+Contains data supplied by UK Centre for Ecology & Hydrology, British Geological Survey, Environment Agency, Natural Resources Wales and Scottish Environmental Protection Agency. Used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains Natural Resources Wales information © Natural Resources Wales and database right. © UK Centre for Ecology & Hydrology. © University of Bristol. Contains OS data © Crown copyright and database right 2026. Contains Environment Agency information © Environment Agency. Derived from UK bedrock hydrogeological mapping and UK superficial productivity mapping, BGS © UKRI.
 
 Coxon, G. and others (2025). Catchment boundaries, daily and sub-daily hydrometeorological time series, groundwater level time series and attributes for 671 catchments in Great Britain (CAMELS-GB v2). NERC EDS Environmental Information Data Centre. [doi.org/10.5285/9a46d428-958f-4ac1-86eb-94eee70c0955](https://doi.org/10.5285/9a46d428-958f-4ac1-86eb-94eee70c0955)

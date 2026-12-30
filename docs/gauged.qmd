@@ -41,8 +41,18 @@ Published work gives some context. [Lees et al. (2021)](https://hess.copernicus.
 
 **The data needed care too.** Two rows of the published attribute tables contain stray commas that break an ordinary file reader. Dropping them would have quietly lost two catchments, so the loader repairs them.
 
+## Two models are a little better than one
+
+HBV turns rain into flow through a chain of stores. TOPMODEL starts from the shape of the land: low, gently sloping ground saturates first, and rain falling there runs straight off. We fitted it in the same way, on the same catchments and years.
+
+On its own it scores `{python} nse("topmodel_local")`, against `{python} nse("hbv_local")` for HBV, with 8 fitted parameters instead of 14. A plain average of the two flows scores `{python} nse("hbv_topmodel_mean")`. The average beats HBV in `{python} share_beating("hbv_topmodel_mean", "hbv_local")` of catchments, and beats both models in `{python} share_beating("hbv_topmodel_mean", "hbv_local", "topmodel_local")`. The gain is steady but small.
+
+**It did not fix the peaks.** The typical yearly peak is still `{python} docs.percent(-docs.scores("topmodel_local").peak_error.median())` too low in TOPMODEL and `{python} docs.percent(-docs.scores("hbv_topmodel_mean").peak_error.median())` too low in the average.
+
+**We don't yet know why it works.** We have not tested how much the terrain data itself helps, compared with giving every catchment the same terrain.
+
 ## What was not done
 
-We planned to check our HBV against someone else's version. The download was blocked by the coding session's safety checks and not retried. Our own tests show that the model neither creates nor loses water, but an independent check is still missing.
+We planned to check our HBV against someone else's version. The download was blocked by the coding session's safety checks and not retried. Our own tests show that the model neither creates nor loses water, but an independent check is still missing. The same is true of our TOPMODEL.
 
-Details: [result note](results/hbv-local.md), [decision record](adr/0008-hbv-structure-and-calibration.md).
+Details: result notes for [HBV](results/hbv-local.md) and [TOPMODEL](results/topmodel-local.md), decision records [0008](adr/0008-hbv-structure-and-calibration.md) and [0012](adr/0012-topmodel-type-model.md).

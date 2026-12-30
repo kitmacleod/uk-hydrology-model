@@ -13,6 +13,9 @@ One line for each thing tried, including what was dropped or never finished. NSE
 | Tried | What happened | Outcome |
 |:---------|:--------------------|:-----|
 | HBV fitted to each catchment, from 16 random starts | NSE `{python} nse("hbv_local")`; below zero in `{python} below_zero("hbv_local")` of `{python} str(docs.scores("hbv_local").nse.count())` catchments | **Kept** |
+| TOPMODEL, a second model where low and gently sloping ground saturates first | NSE `{python} nse("topmodel_local")` with 8 fitted parameters to HBV's 14; yearly peaks a little closer | **Kept** as the second model |
+| Plain average of HBV and TOPMODEL | NSE `{python} nse("hbv_topmodel_mean")`; beats both models in `{python} share_beating("hbv_topmodel_mean", "hbv_local", "topmodel_local")` of catchments | **Kept** |
+| Terrain for TOPMODEL with all water sent to one downhill neighbour | Replaced before any model was scored | **Dropped** for sharing water between all lower neighbours |
 | Three times as many fitting steps, or another random seed | On eight catchments, median NSE moved by at most 0.001 and KGE by up to 0.012 † | Not needed |
 | Letting groundwater flow in without a limit, as first planned | The model's lower store could grow for ever | **Dropped**: gains are capped |
 | Judging models by NSE alone | It hides errors in low flows and timing | **Replaced** by a [scorecard](adr/0015-scorecard.md) of 13 measures |
@@ -46,7 +49,9 @@ One line for each thing tried, including what was dropped or never finished. NSE
 
 | Not finished | What is missing |
 |:---------|:--------------------|
-| Second model, after TOPMODEL | Built, being calibrated. A first terrain method, which sent all water to one downhill neighbour, was dropped for one that shares it out |
+| What TOPMODEL's terrain data adds | A run with the same terrain for every catchment |
+| TOPMODEL for ungauged rivers | Learning its parameters from catchment attributes, as was done for HBV |
+| Checking our TOPMODEL against someone else's | Not started |
 | LSTM (machine learning) | Parked: one training run was estimated at 73 hours without a graphics card |
 | Live forecast rain against measured rain | Waiting for 2025 measurements |
 | Final test on 2009–2022 | Locked until each model is final |

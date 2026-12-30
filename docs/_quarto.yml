@@ -42,6 +42,8 @@ website:
           - methods.md
           - text: "Result notes: gauged rivers"
             href: results/hbv-local.md
+          - text: "Result notes: TOPMODEL"
+            href: results/topmodel-local.md
           - text: "Result notes: ungauged rivers"
             href: results/hbv-regional.md
           - text: "Decision records"
