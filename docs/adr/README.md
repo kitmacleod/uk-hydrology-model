@@ -19,3 +19,4 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0009](0009-website.md) | A static TypeScript website | Proposed |
 | [0010](0010-learn-hbv-parameters-from-attributes.md) | Learn HBV parameters from catchment attributes | Proposed |
 | [0011](0011-bedrock-inputs-and-averaged-networks.md) | Add bedrock aquifers and average several networks | Proposed |
+| [0015](0015-scorecard.md) | Judge models by a scorecard | Proposed |

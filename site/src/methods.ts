@@ -16,13 +16,17 @@ export const methods = html`<div class="prose">
 
   <h2>Measures</h2>
   <dl>${MEASURES.map((m) => html`<dt>${m.name}</dt><dd>${m.explain}</dd>`)}</dl>
+  <p>No measure is enough alone. NSE can be high while low flows are far out, and KGE can hide errors that cancel, so the scorecard shows them side by side. For log NSE and flashiness, 1% of mean observed flow is added before taking logs, so that dry days count.</p>
   <p>A period is scored only where at least 80% of its days have observed flow.</p>
+
+  <h2>Abstractions, discharges and transfers</h2>
+  <p>The model does not represent water that people take out, put back, store or move between rivers. Calibration can hide those effects inside the parameters. CAMELS-GB marks catchments in the UK Benchmark Network, where flow is close to natural, so the scorecard reports them separately. The other catchments are not all heavily affected.</p>
 
   <h2>Known weaknesses</h2>
   <ul>
     <li>Yearly peaks are typically about 20% too low, and low flows about 25% too high.</li>
     <li>Where water crosses the catchment boundary underground, the model can fail. Costa Beck and Elmswell Beck have more runoff than rain.</li>
-    <li>These scores are for gauged rivers with their own calibration. Rivers without a gauge do worse: with parameters learned from other catchments, the median test NSE is 0.75 instead of 0.83. Those results are not on the map yet.</li>
+    <li>These scores are for gauged rivers with their own calibration. Rivers without a gauge do worse: with parameters learned from other regions, the median test NSE is 0.76 instead of 0.83. Those results are not on the map yet.</li>
     <li>The code has not yet been compared with an independent HBV.</li>
   </ul>
 

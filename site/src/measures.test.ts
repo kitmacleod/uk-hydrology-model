@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import { decode } from "./data";
-import { MEASURES, className, classOf, durationCurve, format, median } from "./measures";
+import { MEASURES, badness, betterThan, className, classOf, durationCurve, format, median } from "./measures";
 
-const nse = MEASURES[0], peak = MEASURES[3];
+const get = (id: string) => MEASURES.find((m) => m.id === id)!;
+const nse = get("nse"), peak = get("peak_error");
 
 test("a value on a limit belongs to the class above", () => {
   expect(classOf(0.49, nse.breaks)).toBe(0);
@@ -35,4 +36,17 @@ test("decoding matches the packing in ukhydro.website", () => {
   expect(low).toBeCloseTo(0.001);
   expect(high).toBeCloseTo(1000);
   expect(missing).toBeNull();
+});
+
+test("each kind of measure is written its own way", () => {
+  expect(format(1.04, get("kge_alpha"))).toBe("1.04");
+  expect(format(0.031, get("bfi_error"))).toBe("+0.03");
+  expect(format(0.64, get("peak_timing"))).toBe("0.6 days");
+  expect(className(0, get("peak_timing"))).toBe("Below 0.25 days");
+});
+
+test("distance from perfect works whichever way a measure runs", () => {
+  expect(badness(1.2, get("kge_alpha"))).toBeCloseTo(badness(0.8, get("kge_alpha")));
+  expect(betterThan(0.9, [0.9, 0.5, 0.95, 0.2, 0.7], nse)).toBe(75);
+  expect(betterThan(0.2, [0.2, 1, 3], get("peak_timing"))).toBe(100);
 });
