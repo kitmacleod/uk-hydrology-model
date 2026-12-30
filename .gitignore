@@ -7,3 +7,5 @@ node_modules/
 results/*.nc
 .quarto/
 **/*.quarto_ipynb
+/build/
+/live.zip

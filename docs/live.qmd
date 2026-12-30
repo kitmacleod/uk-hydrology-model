@@ -2,7 +2,7 @@
 title: "Going live"
 ---
 
-This part is under way. These are findings up to 30 December 2026, and nothing is running live yet.
+A daily run of HBV on live weather has been built. Its first run on AWS has not been confirmed yet. These are findings up to 30 December 2026. † marks numbers from runs whose output was not kept.
 
 ## The weather data we fitted to stops in 2019
 
@@ -18,7 +18,25 @@ HBV was fitted to rain and evaporation records that end in 2019. A live model ne
 
 **The way evaporation is worked out makes little difference to these scores,** so the live run can skip sunshine, wind and humidity altogether. That means less data to read.
 
-**The bigger question is open.** All of these inputs are based on measurements. A live run also needs rain from Met Office forecast models. How that compares is waiting for 2025 measurements.
+**These inputs are all based on measurements.** The harder question was whether rain from a forecast model would do.
+
+## Forecast rain is too heavy
+
+The live run takes its rain from the Met Office's UK forecast model, UKV. Over our catchments in 2026 it gave 18% more rain than was measured †. The excess was larger than in 2025 in eight of nine districts. UKV's software changed in early 2026, which may be the cause, but we have not tested that.
+
+So each district's rain is scaled to the Met Office's measured totals. To test this fairly, we ran HBV through 2026 using only factors from 2025, then compared it with 212 live gauges in Scotland and England:
+
+| Median over 212 gauges † | NSE | Flow volume against measured |
+| --- | --- | --- |
+| Forecast rain as it comes | 0.58 | 37% too high |
+| Forecast rain with 2025 factors | 0.70 | 19% too high |
+| Same rivers in 1998–2008, on past weather | 0.81 | |
+
+**Correcting the rain helped a lot, but old factors go stale.** Flows were still too high because the excess had grown since 2025. The live run uses the latest 12 months of measurements, and its factors need renewing every few months.
+
+**Radar is the next thing to try.** Averaging forecast rain with weather radar scored better still in a simplified run, but needs four times as many files.
+
+These scores are provisional. So are the live flow values and the latest rain totals, and the 71 English gauges are simply those we had downloaded before the service limited our requests.
 
 ## What the live sources are like
 
@@ -27,9 +45,14 @@ HBV was fitted to rain and evaporation records that end in 2019. A live model ne
 | Met Office UK model (UKV) | Two years read, 730 days, with no day missing. One file came from an earlier run. Files appeared about 3.5 hours after the start of the one run we timed |
 | Met Office ensemble (MOGREPS-UK) | Public for only 30 days, so we archive it ourselves. The first run copied 116 forecasts, 29 GB, with none missing |
 | River gauges, England | Covers 375 of our 620 catchments, up to the previous day. It refuses requests that come too fast |
-| River gauges, Scotland and Wales | Not tested: our network settings block them |
+| River gauges, Scotland | 141 used in the 2026 check. SEPA doesn't publish the gauge numbers CAMELS-GB uses, so we matched them by location and by a past year's flows |
+| River gauges, Wales | Not used: they need a registered key |
 
 **Archive first, analyse later.** The ensemble archive was the first thing set up on AWS, because every day of delay lost a day of forecasts for good.
+
+## A run that repairs itself
+
+Each day the job runs HBV again over the whole period since 1 October 2026, rather than carrying on from the day before. A failed day is put right by the next run, and running twice gives the same answer. An email alarm is set for a run that fails, falls behind or doesn't happen.
 
 ## Keeping the cost down
 
@@ -37,4 +60,4 @@ The first plan had a computer always on, at about $340 a month. For a proof of c
 
 One limit shaped the code. JAX, the library we use for fitting, is 294 MB, and AWS Lambda accepts 250 MB. The daily run needs none of its features, so the same equations now also run on NumPy.
 
-Details: decision records [0003](adr/0003-host-on-aws-london.md) and [0004](adr/0004-lowest-cost-proof-of-concept.md).
+Details: [result note](results/live-inputs.md), decision records [0003](adr/0003-host-on-aws-london.md), [0004](adr/0004-lowest-cost-proof-of-concept.md) and [0013](adr/0013-daily-live-run-on-aws.md).

@@ -18,6 +18,21 @@ On the new sign-up, AWS creates an organization for you. That is normal.
 6. **Confirm the email** from AWS Notifications. Until then, archive failure alerts are not delivered.
 7. **Share two values** from the stack's *Outputs* tab: `BucketName` and `GitHubRoleArn`. Neither is a password.
 
+## Updating the stack
+
+Needed when `infra/bootstrap.yaml` changes. It does not touch the data in the bucket. The buttons are from [AWS's guide](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-direct.html), read on 30 December 2026.
+
+1. Download [`infra/bootstrap.yaml`](../infra/bootstrap.yaml).
+2. In the AWS console, check that the region is Europe (London). Type `CloudFormation` in the search bar and open it.
+3. On *Stacks*, choose `uk-hydrology`, then *Update*.
+4. Choose *Replace existing template*, then *Upload a template file*, *Choose file*, and pick the downloaded file. Choose *Next*.
+5. Leave every value as it is. Choose *Next*.
+6. Tick *I acknowledge that this template may create IAM resources*. Choose *Next*.
+7. Under *Change set preview*, check that `DataBucket` is **not** listed as replaced or removed. Choose *Update stack*.
+8. Wait for `UPDATE_COMPLETE`, usually a few minutes.
+
+The daily run then holds stand-in code until the *deploy live run* workflow has run on `main`, so an alarm email before that is expected.
+
 ## What the stack creates
 
 | Item | Purpose |
@@ -25,8 +40,10 @@ On the new sign-up, AWS creates an organization for you. That is normal.
 | Private S3 bucket | All project data. It is kept if the stack is deleted. |
 | Archive job | Copies MOGREPS-UK rain and snow four times a day, at 03:30, 09:30, 15:30 and 21:30 UTC. The first run also collects the previous 29 days. |
 | Archive alarm | Emails if the job fails or does not run for a day. It may fire once at the start, before the first run. |
+| Daily model run | Runs HBV on live weather at 10:30 UTC and saves the flows under `live/` in the bucket ([ADR 0013](adr/0013-daily-live-run-on-aws.md)). |
+| Daily run alarm | Emails if the run fails, falls behind or does not happen for a day. |
 | Budget alert, $10 a month | Emails when spend reaches $5, or is forecast to pass $10. It does not stop spending. A budget you have already made can stay. |
-| GitHub role | Lets workflows on this repository's `main` branch read and write the bucket, and nothing else. |
+| GitHub role | Lets workflows on this repository's `main` branch read and write the bucket, and update and start the daily run. Nothing else. |
 
 **Expected cost:** under $1 in the first month, settling at about $2.50 a month, taken from free plan credit. See [ADR 0004](adr/0004-lowest-cost-proof-of-concept.md) for the working and what is unchecked.
 

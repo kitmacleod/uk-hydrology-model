@@ -46,6 +46,8 @@ website:
             href: results/topmodel-local.md
           - text: "Result notes: ungauged rivers"
             href: results/hbv-regional.md
+          - text: "Result notes: live weather"
+            href: results/live-inputs.md
           - text: "Decision records"
             href: adr/README.md
           - changelog.qmd
