@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UK hydrology model</title>
+<meta name="description" content="How well a hydrological model reproduces daily river flow in 620 gauged catchments across Great Britain.">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#panel" id="skip">Skip to results</a>
+<header>
+  <a class="title" href="#map">UK hydrology model</a>
+  <nav aria-label="Main">
+    <a href="#map" data-view="map">Map</a>
+    <a href="#catchments" data-view="catchments">Table</a>
+    <a href="#methods" data-view="methods">Methods</a>
+  </nav>
+</header>
+<main>
+  <section id="view-map">
+    <div id="stage">
+      <div id="map" role="region" aria-label="Map of catchments"></div>
+      <div id="controls"></div>
+      <div id="tip" hidden></div>
+    </div>
+    <div id="panel" tabindex="-1"><p class="note">Loading results.</p></div>
+  </section>
+  <section id="view-catchments" class="page" hidden></section>
+  <section id="view-methods" class="page" hidden></section>
+</main>
+<footer>
+  <p>A research project. It does not replace official flood warnings.</p>
+  <p>Contains data supplied by UK Centre for Ecology &amp; Hydrology, British Geological Survey, Environment Agency, Natural Resources Wales and Scottish Environmental Protection Agency. <a href="#methods">Data and licence</a></p>
+</footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

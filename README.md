@@ -9,6 +9,7 @@ It starts with the 671 gauged catchments in CAMELS-GB v2 and extends to every ri
 - [Decision records](docs/adr/README.md)
 - [First build plan: daily benchmark](docs/plans/2026-12-24-daily-benchmark.md)
 - [AWS setup](docs/aws-setup.md)
+- [Website](site/README.md): map, scores and daily flows for each catchment
 
 This is a research project. It does not replace official flood warnings.
 

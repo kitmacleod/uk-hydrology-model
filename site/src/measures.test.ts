@@ -1,0 +1,38 @@
+import { expect, test } from "vitest";
+import { decode } from "./data";
+import { MEASURES, className, classOf, durationCurve, format, median } from "./measures";
+
+const nse = MEASURES[0], peak = MEASURES[3];
+
+test("a value on a limit belongs to the class above", () => {
+  expect(classOf(0.49, nse.breaks)).toBe(0);
+  expect(classOf(0.5, nse.breaks)).toBe(1);
+  expect(classOf(0.95, nse.breaks)).toBe(nse.breaks.length);
+});
+
+test("class names cover every class", () => {
+  expect(className(0, nse)).toBe("Below 0.5");
+  expect(className(3, peak)).toBe("−10% to +10%");
+  expect(className(6, peak)).toBe("+40% or more");
+});
+
+test("numbers carry a sign only when they are errors", () => {
+  expect(format(-19.9, peak)).toBe("−20%");
+  expect(format(-0.2, peak)).toBe("0%");
+  expect(format(0.834, nse)).toBe("0.83");
+  expect(format(null, nse)).toBe("–");
+});
+
+test("median and duration curve", () => {
+  expect(median([3, 1, 2, 10])).toBe(2.5);
+  expect(durationCurve([1, null, 5, 3], [0, 50, 100])).toEqual([5, 3, 1]);
+});
+
+test("decoding matches the packing in ukhydro.website", () => {
+  const ratio = Math.log(1e6) / 4094;
+  const [dry, low, high, missing] = decode(new Uint16Array([0, 1, 4095, 65535]), { lowest: 0.001, ratio, missing: 65535 });
+  expect(dry).toBe(0);
+  expect(low).toBeCloseTo(0.001);
+  expect(high).toBeCloseTo(1000);
+  expect(missing).toBeNull();
+});
