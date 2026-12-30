@@ -18,10 +18,10 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0005](0005-four-model-ensemble.md) | Use a four-model ensemble | Proposed |
 | [0006](0006-languages-and-own-conceptual-models.md) | Python, JAX, PyTorch and Julia; write our own conceptual models | Proposed |
 | [0007](0007-evaluation-protocol.md) | Daily benchmark first, with fixed test periods | Proposed |
-| [0008](0008-hbv-structure-and-calibration.md) | HBV structure and per-catchment calibration | Proposed |
+| [0008](0008-hbv-structure-and-calibration.md) | HBV structure and per-catchment calibration | Accepted by Kit |
 | [0009](0009-website.md) | A static TypeScript website | Proposed |
-| [0010](0010-learn-hbv-parameters-from-attributes.md) | Learn HBV parameters from catchment attributes | Proposed |
-| [0011](0011-bedrock-inputs-and-averaged-networks.md) | Add bedrock aquifers and average several networks | Proposed |
+| [0010](0010-learn-hbv-parameters-from-attributes.md) | Learn HBV parameters from catchment attributes | Accepted by Kit |
+| [0011](0011-bedrock-inputs-and-averaged-networks.md) | Add bedrock aquifers and average several networks | Accepted by Kit |
 | [0014](0014-documentation-and-versions.md) | Documentation in the repository, partly generated, with semantic versions | Proposed |
 
 <!-- end -->

@@ -1,6 +1,6 @@
 # 0010. Learn HBV parameters from catchment attributes
 
-**Status:** Proposed, 29 December 2026
+**Status:** Accepted by Kit, 30 December 2026
 
 ## Context
 Extending from gauges to every reach (0002) needs parameters where there is no flow record. The usual simple answer is to copy them from the nearest gauge.

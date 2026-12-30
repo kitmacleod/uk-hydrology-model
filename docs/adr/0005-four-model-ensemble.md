@@ -11,9 +11,11 @@ An ensemble helps most when its members fail differently.
 | Member | Contribution | Order |
 | --- | --- | --- |
 | HBV-type | Snow, simple storage, cheap | 1 |
-| LSTM | Accuracy at gauges | 2 |
-| TOPMODEL-type | Saturation-excess runoff driven by topography | 3 |
-| Wflow_sbm | Physically based soil moisture and lateral flow | 4 |
+| TOPMODEL-type | Saturation-excess runoff driven by topography | 2 |
+| LSTM | Accuracy at gauges | Parked |
+| Wflow_sbm | Physically based soil moisture and lateral flow | 3 |
+
+The LSTM is parked (Kit, 30 December 2026), because there is no graphics card to train it on yet. Simpler models come first.
 
 Each member must improve the blend on held-out data to stay.
 

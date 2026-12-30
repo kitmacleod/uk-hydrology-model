@@ -165,6 +165,8 @@ The ranges are starting values set for this plan. Widen one if many catchments s
 
 ### Task 6: LSTM
 
+**Parked, 30 December 2026.** Needs a graphics card.
+
 **Files:** create `src/ukhydro/lstm.py`, `configs/lstm_daily.yml`, `tests/test_lstm.py`
 
 **Produces:** `export_generic_dataset(root, out)` and `import_results(run_dirs) -> xr.Dataset` in the shared format
