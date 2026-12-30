@@ -1,6 +1,6 @@
 # 0011. Add bedrock aquifers and average several networks
 
-**Status:** Proposed, 29 December 2026. Changes the inputs and the single network in [0010](0010-learn-hbv-parameters-from-attributes.md).
+**Status:** Accepted by Kit, 30 December 2026. Changes the inputs and the single network in [0010](0010-learn-hbv-parameters-from-attributes.md).
 
 ## Context
 With a whole region held out, learned parameters failed in groundwater-fed catchments. HBV itself was not the cause: calibrated on local flow it scores 0.81 there. The CAMELS-GB hydrogeology attributes describe the surface layer, so Chalk under clay counts as "no groundwater". For the Mimram at Panshanger Park that is 53% of the catchment, although 97% is on Chalk.
