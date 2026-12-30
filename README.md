@@ -29,4 +29,4 @@ Pull requests build it as a check. A push to `main` publishes both to <https://k
 
 This is a research project. It does not replace official flood warnings.
 
-The sources of the data, their licences and credits are listed under [Data and licence](docs/methods.md#data-and-licence).
+**Licence:** the code is under the [MIT licence](LICENSE). That does not cover the data in this repository, or values derived from it, which keep the licences of their sources. These are listed with their credits under [Data and licence](docs/methods.md#data-and-licence).

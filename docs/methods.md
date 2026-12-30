@@ -149,6 +149,8 @@ Live flows are less accurate than the scores above: see [the 2026 check](results
 
 ## Data and licence
 
+The code is under the [MIT licence](https://github.com/kitmacleod/uk-hydrology-model/blob/main/LICENSE). The data, and values derived from it, are not: they keep the licences below.
+
 Contains data supplied by UK Centre for Ecology & Hydrology, British Geological Survey, Environment Agency, Natural Resources Wales and Scottish Environmental Protection Agency. Used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains Natural Resources Wales information © Natural Resources Wales and database right. © UK Centre for Ecology & Hydrology. © University of Bristol. Contains OS data © Crown copyright and database right 2026. Contains Environment Agency information © Environment Agency. Derived from UK bedrock hydrogeological mapping and UK superficial productivity mapping, BGS © UKRI. Contains British Geological Survey materials © UKRI.
 
 The live run and its checks use Met Office UKV forecasts from the [Met Office's open data on AWS](https://registry.opendata.aws/met-office-uk-deterministic/), © British Crown copyright, the Met Office, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We averaged them over catchments and scaled the rain, and the values derived from them in `src/ukhydro/live_setup.npz` are shared under the same licence. They also use the Met Office's monthly district rainfall totals, and live river flows from the Environment Agency and the Scottish Environment Protection Agency (SEPA).
