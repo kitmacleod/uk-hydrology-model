@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -111,3 +114,36 @@ def test_to_params_stays_in_range_and_ordered():
     assert (out["k0"] >= out["k1"]).all() and (out["k1"] >= out["k2"]).all()
     # Groundwater gains must not outrun drainage, or the lower store grows for ever.
     assert (out["k2"] + out["gw_loss"] / 100 > 0).all()
+
+
+STORES = ("snow", "liquid", "soil", "upper", "lower")
+
+
+def test_restarting_from_saved_stores_continues_the_run():
+    p, pet, t = weather(400)
+    whole, out = hbv.simulate(params(), p, pet, t)
+    start = {k: out[k][199] for k in STORES}
+    rest, again = hbv.simulate(params(), p[200:], pet[200:], t[200:], start=start)
+    np.testing.assert_allclose(again["unrouted"], out["unrouted"][200:], rtol=1e-12)
+    np.testing.assert_allclose(rest[6:], whole[206:], rtol=1e-12)  # routing looks back six days
+
+
+def test_numpy_gives_the_same_answer_as_jax():
+    ws = [weather(400, s) for s in (1, 2)]
+    p, pet, t = (np.stack(x, 1) for x in zip(*ws))
+    pars = {k: np.asarray([v, v * 1.05]) for k, v in BASE.items()}
+    a, a_out = hbv.simulate(pars, p, pet, t)
+    b, b_out = hbv.simulate(pars, p, pet, t, xp=np)
+    assert type(b) is np.ndarray
+    np.testing.assert_allclose(b, a, rtol=1e-10)
+    for k in a_out:
+        np.testing.assert_allclose(b_out[k], a_out[k], rtol=1e-10, atol=1e-12)
+
+
+def test_runs_without_jax_installed():
+    code = ("import sys; sys.modules['jax'] = None\n"
+            "import numpy as np; from ukhydro import hbv\n"
+            f"pars = {{k: np.asarray(float(v)) for k, v in {BASE!r}.items()}}\n"
+            "q, _ = hbv.simulate(pars, np.ones(30), np.ones(30), np.ones(30) * 5, xp=np)\n"
+            "assert np.isfinite(q).all()")
+    subprocess.run([sys.executable, "-c", code], check=True)
