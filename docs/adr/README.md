@@ -22,6 +22,7 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0009](0009-website.md) | A static TypeScript website | Proposed |
 | [0010](0010-learn-hbv-parameters-from-attributes.md) | Learn HBV parameters from catchment attributes | Accepted by Kit |
 | [0011](0011-bedrock-inputs-and-averaged-networks.md) | Add bedrock aquifers and average several networks | Accepted by Kit |
+| [0013](0013-daily-live-run-on-aws.md) | Daily live run on AWS | Proposed |
 | [0014](0014-documentation-and-versions.md) | Documentation in the repository, partly generated, with semantic versions | Proposed |
 
 <!-- end -->

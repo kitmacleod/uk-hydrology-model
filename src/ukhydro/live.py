@@ -22,7 +22,8 @@ SETUP = Path(__file__).with_name("live_setup.npz")  # written by ukhydro.live_se
 BUILD = Path(__file__).with_name("build.json")  # written when the job is packaged
 WEATHER, LATEST = "live/weather.npz", "live/latest.json"
 RECHECK = 10  # days of measured flow to fetch again, because values are revised
-SPARE = 90  # seconds kept back for running the model and saving
+CHUNK = 31  # days of measured flow in one request
+SPARE = 180  # seconds kept back: longer than one flow request with its retry, then the model
 
 
 class Bucket:
@@ -88,16 +89,20 @@ def add_weather(kept, setup, until: date, seconds_left, get=ukv.fetch) -> list[s
 
 
 def add_flows(kept, setup, seconds_left, get=gauges.fetch) -> list[str]:
-    """Fetch measured flow for recent days and any day that has none yet."""
-    recent = np.arange(len(kept["day"])) >= len(kept["day"]) - RECHECK
-    for i in np.flatnonzero(recent | np.isnan(kept["flow"]).all(1))[::-1]:
+    """Fetch measured flow for recent days, and for older ones that have none yet."""
+    empty = np.flatnonzero(np.isnan(kept["flow"]).all(1))
+    n = len(kept["day"])
+    end, stop = n, min([n - RECHECK, *empty])
+    while end > max(stop, 0):
         if seconds_left() < SPARE:
             return ["out of time for measured flows; the next run continues"]
+        part = slice(max(end - CHUNK, 0), end)
         try:
-            kept["flow"][i] = gauges.daily_flow(kept["day"][i].astype(date), setup["measure"],
-                                                setup["area"], get)
+            new = gauges.daily_flows(kept["day"][part], setup["measure"], setup["area"], get)
         except (OSError, KeyError, ValueError) as e:  # flows are a check, not an input
             return [f"measured flows not updated: {type(e).__name__}: {e}"]
+        kept["flow"][part] = np.where(np.isnan(new), kept["flow"][part], new)
+        end = part.start
     return []
 
 
@@ -150,6 +155,7 @@ def run(bucket, now: datetime, seconds_left, get_weather=ukv.fetch, get_flow=gau
         notes.append(f"weather stops early: {type(e).__name__}: {e}")
     if not len(kept["day"]):
         raise RuntimeError("no weather could be read") from failure
+    bucket.put(WEATHER, save_weather(kept, setup))  # safe, whatever happens next
     notes += add_flows(kept, setup, seconds_left, get_flow)
     bucket.put(WEATHER, save_weather(kept, setup))
 
@@ -160,7 +166,9 @@ def run(bucket, now: datetime, seconds_left, get_weather=ukv.fetch, get_flow=gau
     summary = {"last_day": out["days"][-1] if out["days"] else None, "wanted": str(until),
                "version": out["version"], "commit": out["commit"], "notes": notes}
     print(json.dumps(summary))
-    if failure is not None:  # everything possible is saved first, then the alarm is raised
+    if kept["day"][-1] < np.datetime64(until):
+        # Everything possible is saved by now. Failing raises the alarm, and makes Lambda try
+        # twice more, which also finishes a long catch-up.
         raise RuntimeError(f"live flows stop at {kept['day'][-1]}, wanted {until}") from failure
     return summary
 

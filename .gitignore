@@ -5,3 +5,5 @@ __pycache__/
 /_site/
 node_modules/
 results/*.nc
+/build/
+/live.zip
