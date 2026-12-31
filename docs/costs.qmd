@@ -11,7 +11,7 @@ Two things cost money: running on AWS, and the Claude usage behind the work. **A
 | Daily HBV run | About $0.03, or nothing within the free allowance | Yes, and it stays free afterwards |
 | Archive of Met Office ensemble forecasts, kept for 90 days | About $2.50, once it reaches about 97 GB | Yes, but it uses up credit |
 
-The working is in [decision record 0004](adr/0004-lowest-cost-proof-of-concept.md) and [pull request 21](https://github.com/kitmacleod/uk-hydrology-model/pull/21). The website is published with GitHub Pages, at no charge.
+The working is in [decision records 0004](adr/0004-lowest-cost-proof-of-concept.md) and [0017](adr/0017-what-the-daily-run-keeps.md). The website is published with GitHub Pages, at no charge.
 
 **The free plan ends.** [AWS gives new accounts](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) $100 of credit, and up to $100 more for set-up tasks. The plan stops after six months, or sooner if the credit runs out. The archive should use only about $15 of it, so the date matters more than the money.
 
