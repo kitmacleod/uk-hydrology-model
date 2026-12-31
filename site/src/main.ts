@@ -6,7 +6,7 @@ import { closeCatchment, showCatchment, showRecent } from "./catchment";
 import { $, html, render } from "./dom";
 import { type Live, loadLive, longDate, offBy } from "./live";
 import type { CatchmentMap } from "./map";
-import { GROUPS, LATEST, MEASURES, MODEL_NAMES, PERIOD_NAMES, badness, className, classOf, format, median, setColumns, valueOf } from "./measures";
+import { GROUPS, LATEST, MEASURES, MODEL_NAMES, PERIOD_NAMES, badness, className, classOf, endsOf, format, limit, median, setColumns, valueOf } from "./measures";
 import { methods } from "./methods";
 import { modelCard, values } from "./scorecard";
 import { searchBox } from "./search";
@@ -42,6 +42,19 @@ const scored = () => shown().flatMap((c) => {
 function drawMap(): void {
   const classes = new Map(scored().map(({ c, v }) => [c.id, classOf(v, measure.breaks)]));
   map?.show({ steps: ramp(measure), classes, only, selected: selected?.id ?? null });
+  drawLegend();
+}
+
+/** The colour scale beside the map: the panel has one too, but on a phone it is far below the map. */
+function drawLegend(): void {
+  const steps = ramp(measure), [low, high] = endsOf(measure);
+  const legend = $("#legend");
+  legend.classList.toggle("open", selected != null);
+  render(legend, html`<b>${measure.name}${measure.unit === "days" ? ", days" : measure.unit === "percent" ? ", %" : ""}</b>
+    <div class="scale" aria-hidden="true">${steps.map((s, i) => html`<i style="background:${s}">${
+      i < measure.breaks.length ? html`<span>${limit(measure.breaks[i], measure).replace("%", "")}</span>` : ""}</i>`)}</div>
+    <div class="ends"><span>${low}</span><span>${high}</span></div>
+    <span class="hide">Class limits: ${measure.breaks.map((b) => limit(b, measure)).join(", ")}.</span>`);
 }
 
 /** What the medians say about peaks, volume and low flows, in one sentence. */
