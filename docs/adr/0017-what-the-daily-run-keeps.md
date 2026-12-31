@@ -1,6 +1,6 @@
 # 0017. What the daily run keeps from one day to the next
 
-**Status:** Proposed, 31 December 2026
+**Status:** Accepted by Kit, 31 December 2026: leave the runs and the archive as they are while the free plan covers them
 
 ## Context
 The daily job re-runs HBV from 1 October 2026 every day (0013). Kit asked for a more efficient cache, depending on cost, because that looks like a lot of repetition.
@@ -27,6 +27,8 @@ The last row is from four deployments on 30 and 31 December. The others were tim
 | Archive of the MOGREPS-UK ensemble, once it settles at about 97 GB | storage and 30,000 copies | about $2.50 |
 
 These are estimates. The bill has not been seen.
+
+**Free cover.** Lambda's allowance does not run out. The archive's storage has no such allowance, so it draws on the [free plan's credit](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html): about $15 of at least $100 over six months. The account was set up around 25 December 2026, so the plan ends around 25 June 2027. The account then closes unless it is upgraded, and its data is deleted 90 days later.
 
 ## Decision
 **Keep re-running HBV from the start for now.** Saving its stores would save under a hundredth of a cent a month and add something that can go wrong.

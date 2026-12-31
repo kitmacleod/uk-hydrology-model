@@ -27,6 +27,6 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0014](0014-documentation-and-versions.md) | Documentation in the repository, partly generated, with semantic versions | Proposed |
 | [0015](0015-scorecard.md) | Judge models by a scorecard | Proposed |
 | [0016](0016-several-models-and-live-flows-on-the-site.md) | Several models and live flows on the website | Proposed |
-| [0017](0017-what-the-daily-run-keeps.md) | What the daily run keeps from one day to the next | Proposed |
+| [0017](0017-what-the-daily-run-keeps.md) | What the daily run keeps from one day to the next | Accepted by Kit |
 
 <!-- end -->
