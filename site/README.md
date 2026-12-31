@@ -12,13 +12,17 @@ npm run build    # writes ../_site
 
 The methods page is `../docs/methods.md`, turned into HTML by the build. The list of measures is added at its `<!-- site: measures -->` line.
 
-`public/data` is generated and committed, so building the site needs no download. After the HBV results change, from the repository root:
+`public/data` is generated and committed, so building the site needs no download. After the results of either model change, from the repository root:
 
 ```
 uv run python -m ukhydro.camels data/camels_gb_v2
 uv run python -m ukhydro.website data/camels_gb_v2 results site/public/data
 ```
 
-The second command re-runs HBV and stops if it no longer reproduces the stored scores. The map shapes only change with a new CAMELS-GB release: `sh scripts/boundaries.sh ../data/camels_gb_v2`, from `site/`.
+The second command re-runs both models and stops if they no longer reproduce the stored scores. TOPMODEL needs `Derived/topographic_index.csv`, made by `ukhydro.terrain`, in the data folder. The map shapes only change with a new CAMELS-GB release: `sh scripts/boundaries.sh ../data/camels_gb_v2`, from `site/`.
 
-`.github/workflows/publish.yml` builds the site on every pull request. A push to `main` publishes it to <https://kitmacleod.github.io/uk-hydrology-model/>.
+`.github/workflows/publish.yml` builds the site on every pull request. A push to `main`, and a daily run at 11:20 UTC, publish it to <https://kitmacleod.github.io/uk-hydrology-model/>.
+
+**Live flows** are not in the repository. On `main`, `publish.yml` copies `live/latest.json` from the private AWS bucket to `data/live.json` in the built site. Pull requests and local builds have none, and the site says so. To work on that part, put a file with the same layout at `public/data/live.json`, which git ignores.
+
+GitHub stops scheduled workflows in a public repository after 60 days without a commit. It emails first, and the Actions tab has a button to switch them on again.

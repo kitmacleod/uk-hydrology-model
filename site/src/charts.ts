@@ -21,12 +21,17 @@ const positive = (x: (number | null)[]) => x.map((v) => (v ? v : null));
 
 export interface Day { date: string; observed: number | null; simulated: number | null; rain: number | null }
 
-/** Rain above flow, sharing one time axis. */
+/** Rain above flow, sharing one time axis. `span` is a year, all years, or a few recent months. */
+export type Span = number | "all" | "recent";
+
+let made = 0;
+
 export class Hydrograph {
   private plots: uPlot[] = [];
   private watch: ResizeObserver;
   private flows: Flows | null = null;
   private range: [number, number] = [0, 0];
+  private key = `hydrograph${made++}`; // so that two charts on a page do not move together
 
   constructor(private el: HTMLElement, private log: boolean, private onDay: (d: Day) => void) {
     this.watch = new ResizeObserver(() => {
@@ -52,13 +57,12 @@ export class Hydrograph {
     });
   }
 
-  /** `year` is null for the whole period. */
-  show(flows: Flows, year: number | null, log = this.log): void {
+  show(flows: Flows, span: Span, log = this.log): void {
     this.flows = flows;
     this.log = log;
     this.clear();
     const c = colours();
-    const inYear = (t: number) => year == null || utc(t).getFullYear() === year;
+    const inYear = (t: number) => typeof span !== "number" || utc(t).getFullYear() === span;
     const a = flows.days.findIndex(inYear);
     const b = flows.days.findLastIndex(inYear);
     this.range = [a, b];
@@ -66,7 +70,7 @@ export class Hydrograph {
     const days = flows.days.slice(a, b + 1);
     const x: uPlot.Scale = { time: true, range: () => [days[0], days[days.length - 1]] };
     const base = { width: this.el.clientWidth, tzDate: utc, legend: { show: false }, padding: [8, 8, 0, 0] as uPlot.Padding };
-    const cursor: uPlot.Cursor = { sync: { key: "hydrograph", scales: ["x", null] }, y: false, drag: { x: false, y: false }, points: { size: 8 } };
+    const cursor: uPlot.Cursor = { sync: { key: this.key, scales: ["x", null] }, y: false, drag: { x: false, y: false }, points: { size: 8 } };
 
     const rain = new uPlot({
       ...base, height: 84, cursor, scales: { x, y: { dir: -1, range: (_u, _lo, hi) => [0, Math.max(hi, 10)] } },
@@ -83,12 +87,12 @@ export class Hydrograph {
         { ...axis(), size: 30, space: 44, grid: { show: false },
           values: (_u, ticks) => ticks.map((t) => {
             const d = utc(t);
-            return year == null ? String(d.getFullYear()) : MONTHS[d.getMonth()];
+            return span === "all" ? String(d.getFullYear()) : span === "recent" ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : MONTHS[d.getMonth()];
           }),
-          splits: () => days.filter((t) => { const d = utc(t); return d.getDate() === 1 && (year == null ? d.getMonth() === 0 : true); }) },
+          splits: () => days.filter((t) => { const d = utc(t); return span === "recent" ? [1, 15].includes(d.getDate()) : d.getDate() === 1 && (span !== "all" || d.getMonth() === 0); }) },
         { ...axis(), values: log ? decades : undefined },
       ],
-      series: [{}, pen(c.ink, year == null ? 1 : 2), pen(c.sim, year == null ? 1 : 2)],
+      series: [{}, pen(c.ink, span === "all" ? 1 : 2), pen(c.sim, span === "all" ? 1 : 2)],
       hooks: {
         setCursor: [(u) => {
           const i = u.cursor.idx;

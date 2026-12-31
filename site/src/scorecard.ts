@@ -1,22 +1,26 @@
-import type { Catchment, Period } from "./data";
+import { MODELS, type Catchment, type Model, type Period } from "./data";
 import { html } from "./dom";
-import { GROUPS, MEASURES, type Measure, badness, betterThan, format, median, quantile, valueOf } from "./measures";
+import { GROUPS, MEASURES, MODEL_NAMES, type Measure, badness, betterThan, format, median, quantile, valueOf } from "./measures";
 
-export const values = (cs: Catchment[], m: Measure, p: Period): number[] =>
-  cs.flatMap((c) => valueOf(c, m, p) ?? []);
+export const values = (cs: Catchment[], m: Measure, model: Model, p: Period): number[] =>
+  cs.flatMap((c) => valueOf(c, m, model, p) ?? []);
 
 const grouped = (row: (m: Measure) => unknown, columns: number) =>
   GROUPS.map((g) => html`<tbody><tr class="group"><th scope="rowgroup" colspan="${columns}">${g}</th></tr>
     ${MEASURES.filter((m) => m.group === g).map(row)}</tbody>`);
 
-/** Medians for the model as a whole. Choosing a measure colours the map by it. */
-export function modelCard(all: Catchment[], p: Period, chosen: Measure) {
-  const natural = all.filter((c) => c.natural), other = all.filter((c) => !c.natural);
+const HEADS: Record<Model, string> = { ...MODEL_NAMES, mean: "Average" };
+/** Choosing a model here is the same as choosing it in the list. */
+const heads = (model: Model) => MODELS.map((x) => html`<th scope="col" class="num ${x === model ? "on" : ""}">
+  <button type="button" class="link" data-pick="${x}" aria-pressed="${x === model}">${HEADS[x]}</button></th>`);
+
+/** Medians over the catchments given. Choosing a measure colours the map by it. */
+export function modelCard(cs: Catchment[], model: Model, p: Period, chosen: Measure) {
   return html`<table class="card">
-    <thead><tr><th scope="col">Median</th><th scope="col" class="num">All</th><th scope="col" class="num">Near-natural</th><th scope="col" class="num">Other</th></tr></thead>
+    <thead><tr><th scope="col">Median</th>${heads(model)}</tr></thead>
     ${grouped((m) => html`<tr class="${m === chosen ? "chosen" : ""}">
       <th scope="row"><button type="button" class="link" data-measure="${m.id}" aria-pressed="${m === chosen}">${m.name}</button></th>
-      ${[all, natural, other].map((cs) => { const v = values(cs, m, p); return html`<td class="num">${format(v.length ? median(v) : null, m)}</td>`; })}</tr>`, 4)}
+      ${MODELS.map((x) => { const v = values(cs, m, x, p); return html`<td class="num ${x === model ? "on" : ""}">${format(v.length ? median(v) : null, m)}</td>`; })}</tr>`, 4)}
   </table>`;
 }
 
@@ -33,15 +37,14 @@ function strip(v: number, all: number[], m: Measure) {
     <i class="mid" style="left:${mid.toFixed(1)}%"></i><i class="dot" style="left:${x(badness(v, m)).toFixed(1)}%"></i></span>`;
 }
 
-export function catchmentCard(c: Catchment, all: Catchment[]) {
+export function catchmentCard(c: Catchment, all: Catchment[], model: Model, p: Period) {
   return html`<table class="card one">
-    <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Test</th><th scope="col">Against the rest</th>
-      <th scope="col" class="num wide">Validation</th><th scope="col" class="num wide">Training</th></tr></thead>
+    <thead><tr><th scope="col">Measure</th>${heads(model)}<th scope="col" class="rank">${HEADS[model]} against the rest</th></tr></thead>
     ${grouped((m) => {
-      const v = valueOf(c, m, "test"), rest = values(all, m, "test");
-      return html`<tr title="${m.explain}"><th scope="row">${m.name}</th><td class="num"><b>${format(v, m)}</b></td>
-        <td class="rank">${v == null ? "" : html`${strip(v, rest, m)}<small>better than ${betterThan(v, rest, m)}%</small>`}</td>
-        <td class="num wide">${format(valueOf(c, m, "validation"), m)}</td><td class="num wide">${format(valueOf(c, m, "train"), m)}</td></tr>`;
+      const v = valueOf(c, m, model, p), rest = values(all, m, model, p);
+      return html`<tr title="${m.explain}"><th scope="row">${m.name}</th>
+        ${MODELS.map((x) => html`<td class="num ${x === model ? "on" : ""}">${format(valueOf(c, m, x, p), m)}</td>`)}
+        <td class="rank">${v == null ? "" : html`${strip(v, rest, m)}<small>better than ${betterThan(v, rest, m)}%</small>`}</td></tr>`;
     }, 5)}
   </table>`;
 }

@@ -2,25 +2,33 @@
 
     python -m ukhydro.website DATA_ROOT RESULTS_DIR OUT_DIR
 
-Re-runs HBV with the stored parameters, checks that it reproduces the stored scores, then
-writes `catchments.json` and packed daily series for the test period to OUT_DIR.
+Re-runs HBV and TOPMODEL with the stored parameters, checks that they reproduce the stored
+scores, then writes `catchments.json` and packed daily series for the test period to OUT_DIR.
+TOPMODEL needs the table made by `ukhydro.terrain` in DATA_ROOT.
+
+Live flows are not written here: the site reads the file made by `ukhydro.live` as it is.
 """
 import argparse
 import base64
 import json
 from pathlib import Path
 
+import jax
+import jax.numpy as jnp
 import numpy as np
 import pandas as pd
+import xarray as xr
 
 from ukhydro import __version__
 from ukhydro import calibrate as cal
-from ukhydro import camels, hbv
+from ukhydro import camels, ensemble
 from ukhydro.protocol import PERIODS, select
-from ukhydro.regional import simulate
 
 PERIOD = "test"
-SERIES = ["observed", "simulated", "rain"]
+# HBV shares a file with the observations. TOPMODEL has its own, read only when it is chosen.
+SERIES = {"flows": ["observed", "hbv", "rain"], "flows-topmodel": ["topmodel"]}
+MEMBERS = ["hbv", "topmodel"]
+MEAN = "mean"  # of the members
 PER_SHARD = 10  # catchments in one file
 
 # Values are stored as whole numbers on a log scale, about 0.3% apart.
@@ -46,10 +54,11 @@ def _number(x, digits: int):
     return None if pd.isna(x) else round(float(x), digits)
 
 
-def catchment_records(attrs: pd.DataFrame, scores: pd.DataFrame, params: pd.DataFrame) -> list[dict]:
+def catchment_records(attrs: pd.DataFrame, scores: dict[str, pd.DataFrame],
+                      params: dict[str, pd.DataFrame]) -> list[dict]:
     """One record per catchment. Those that were not modelled have no scores or flow file."""
     out = []
-    modelled = {g: i for i, g in enumerate(params.index)}
+    modelled = {g: i for i, g in enumerate(params["hbv"].index)}
     for g, a in attrs.sort_index().iterrows():
         row = {"id": g, "name": a["gauge_name"], "lat": _number(a["gauge_lat"], 4),
                "lon": _number(a["gauge_lon"], 4), "area": _number(a["area"], 1),
@@ -59,13 +68,26 @@ def catchment_records(attrs: pd.DataFrame, scores: pd.DataFrame, params: pd.Data
                "natural": a["benchmark_catch"] == "Y"}
         if g in modelled:
             row["shard"] = modelled[g] // PER_SHARD
-            row["scores"] = {p: [_number(scores.loc[(g, p), s], 3) for s in SCORES]
-                             for p in ("train", "validation", "test")}
-            row["params"] = {k: float(f"{params.loc[g, k]:.4g}") for k in hbv.PARAMS}
-            limits = params.loc[g, "at_limit"]
-            row["at_limit"] = [] if pd.isna(limits) else limits.split()
+            row["scores"] = {m: {p: [_number(table.loc[(g, p), s], 3) for s in SCORES]
+                                 for p in ("train", "validation", "test")}
+                             for m, table in scores.items()}
+            row["params"] = {m: {k: float(f"{table.loc[g, k]:.4g}") for k in cal.MODELS[m][0].PARAMS}
+                             for m, table in params.items()}
+            row["at_limit"] = {m: [] if pd.isna(table.loc[g, "at_limit"]) else table.loc[g, "at_limit"].split()
+                               for m, table in params.items()}
         out.append(row)
     return out
+
+
+def simulate(root: Path, name: str, params: pd.DataFrame) -> xr.Dataset:
+    """Run one model for the catchments in a table of parameters."""
+    model, describe = cal.MODELS[name]
+    ids = list(params.index)
+    _, dates, weather, _ = cal.load(root, ids)
+    known = [jnp.asarray(x, jnp.float32) for x in (*weather, *describe(root, ids))]
+    values = {k: jnp.asarray(params[k].to_numpy(), jnp.float32) for k in model.PARAMS}
+    flow = np.asarray(jax.jit(lambda q: model.simulate(q, *known)[0])(values))
+    return xr.Dataset({"q_sim": (("gauge_id", "date"), flow.T)}, {"gauge_id": ids, "date": dates.values})
 
 
 def check_scores(stored: pd.DataFrame, again: pd.DataFrame) -> None:
@@ -87,32 +109,44 @@ def main() -> None:
     args = ap.parse_args()
 
     text = {"gauge_id": str}
-    params = pd.read_csv(args.results / "hbv_local_parameters.csv", dtype=text).set_index("gauge_id").sort_index()
-    scores = pd.read_csv(args.results / "hbv_local_scores.csv", dtype=text).set_index(["gauge_id", "period"]).sort_index()
-    ids = list(params.index)
-    sims = simulate(args.root, ids, {k: params[k].to_numpy() for k in hbv.PARAMS})
-    check_scores(scores, cal.score(sims, args.root).sort_index())
+    read = lambda name: pd.read_csv(args.results / f"{name}.csv", dtype=text)
+    params = {m: read(f"{m}_local_parameters").set_index("gauge_id").sort_index() for m in MEMBERS}
+    ids = list(params["hbv"].index)
+    if list(params["topmodel"].index) != ids:
+        raise ValueError("the models cover different catchments")
+    sims = {m: simulate(args.root, m, params[m]) for m in MEMBERS}
+    sims[MEAN] = ensemble.mean([sims[m] for m in MEMBERS])
+    scores = {}
+    for m, name in {"hbv": "hbv_local", "topmodel": "topmodel_local", MEAN: "hbv_topmodel_mean"}.items():
+        scores[m] = read(f"{name}_scores").set_index(["gauge_id", "period"]).sort_index()
+        print(m, end=": ")
+        check_scores(scores[m], cal.score(sims[m], args.root).sort_index())
 
-    flows = args.out / "flows"
-    flows.mkdir(parents=True, exist_ok=True)
-    for old in flows.glob("*.json"):
-        old.unlink()
     start, end = PERIODS[PERIOD]
-    for shard, first in enumerate(range(0, len(ids), PER_SHARD)):
-        packed = {}
-        for g in ids[first:first + PER_SHARD]:
-            df = select(camels.load_daily(args.root, g), PERIOD)
-            sim = sims.q_sim.sel(gauge_id=g).to_series().loc[start:end]
-            codes = np.concatenate([encode(df[cal.FLOW]), encode(sim), encode(df[cal.INPUTS[0]])])
-            packed[g] = base64.b64encode(codes.tobytes()).decode()
-        # Text, not binary: web hosts compress JSON on the way to the browser.
-        (flows / f"{shard}.json").write_text(json.dumps(packed, indent=0))
+    series = {m: sims[m].q_sim.sel(date=slice(start, end)).to_pandas() for m in MEMBERS}
+    for folder, names in SERIES.items():
+        flows = args.out / folder
+        flows.mkdir(parents=True, exist_ok=True)
+        for old in flows.glob("*.json"):
+            old.unlink()
+        for shard, first in enumerate(range(0, len(ids), PER_SHARD)):
+            packed = {}
+            for g in ids[first:first + PER_SHARD]:
+                df = select(camels.load_daily(args.root, g), PERIOD)
+                known = {"observed": df[cal.FLOW], "rain": df[cal.INPUTS[0]]}
+                codes = np.concatenate([encode(known[n] if n in known else series[n].loc[g]) for n in names])
+                packed[g] = base64.b64encode(codes.tobytes()).decode()
+            # Text, not binary: web hosts compress JSON on the way to the browser.
+            (flows / f"{shard}.json").write_text(json.dumps(packed, indent=0))
 
     records = catchment_records(camels.load_attributes(args.root), scores, params)
+    for r in records:
+        if "shard" in r:  # what the map compares live flow with
+            r["usual"] = float(f"{series['hbv'].loc[r['id']].mean():.3g}")
     meta = {"version": __version__, "start": start, "days": len(pd.date_range(start, end)), "series": SERIES,
             "lowest": LOWEST, "ratio": float(RATIO), "missing": MISSING, "scores": SCORES,
             "periods": {p: PERIODS[p] for p in ("train", "validation", "test")},
-            "ranges": hbv.PARAMS, "catchments": records}
+            "ranges": {m: cal.MODELS[m][0].PARAMS for m in MEMBERS}, "catchments": records}
     (args.out / "catchments.json").write_text(json.dumps(meta, separators=(",", ":"), allow_nan=False))
 
 

@@ -9,3 +9,4 @@ results/*.nc
 **/*.quarto_ipynb
 /build/
 /live.zip
+site/public/data/live.json
