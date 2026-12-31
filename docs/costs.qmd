@@ -1,0 +1,92 @@
+---
+title: "What it costs, and how to spend less"
+---
+
+Two things cost money: running on AWS, and the Claude usage behind the work. **AWS is small. Claude usage is the larger cost by far.** Figures are from 31 December 2026, and all of them are estimates. No bill has been checked.
+
+## Running on AWS
+
+| Part | Cost a month | Covered by the free plan? |
+| --- | --- | --- |
+| Daily HBV run | About $0.03, or nothing within the free allowance | Yes, and it stays free afterwards |
+| Archive of Met Office ensemble forecasts, kept for 90 days | About $2.50, once it reaches about 97 GB | Yes, but it uses up credit |
+
+The working is in [decision record 0004](adr/0004-lowest-cost-proof-of-concept.md) and [pull request 21](https://github.com/kitmacleod/uk-hydrology-model/pull/21). The website is published with GitHub Pages, at no charge.
+
+**The free plan ends.** [AWS gives new accounts](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) $100 of credit, and up to $100 more for set-up tasks. The plan stops after six months, or sooner if the credit runs out. The archive should use only about $15 of it, so the date matters more than the money.
+
+This project's plan ends on **25 June 2027**, and the account will be upgraded before then. Unused credit carries over. After that, the same work would cost about $30 a year. Without an upgrade, the account would close and its data would be deleted 90 days later.
+
+### Choices for AWS
+
+| Choice | Cost a month | What is lost |
+| --- | --- | --- |
+| **Leave it as it is** (the current choice) | About $2.50 | Nothing |
+| Keep 30 days of forecasts, not 90 | About $1 | Older ensemble forecasts, for good |
+| Keep only catchment averages after 90 days | A few cents more than now for each year kept | Nothing: this adds a long record. Not built |
+| Stop archiving | Nothing | All new ensemble forecasts. No model uses them yet |
+
+## Claude usage so far
+
+Claude's work is measured in tokens, which are pieces of words. The tokens are of three kinds, and their prices differ widely:
+
+- **Read again:** the conversation so far, re-read from a cache at every step. Cheap for each token, but there are a lot of them.
+- **Newly loaded:** files, results and instructions read for the first time, or reloaded after a break.
+- **Written:** code, text and reasoning.
+
+The dollar column shows what the same work would cost at [Anthropic's list prices](https://platform.claude.com/docs/en/about-claude/pricing). **It is not a bill.** A subscription is a fixed price with usage limits. The dollars are useful here because they add the three kinds of token together fairly.
+
+| Work, 24 to 31 December 2026 | Read again | Newly loaded | Written | At list price |
+| --- | --- | --- | --- | --- |
+| Planning, data, HBV, learned parameters, TOPMODEL and their comparison | 49 million | 2.5 million | 0.39 million | $36 |
+| Map and scores website | 38 million | 1.4 million | 0.20 million | $23 |
+| Live run on AWS | 27 million | 1.9 million | 0.14 million | $23 |
+| Documentation, changelog and versions | 22 million | 1.3 million | 0.12 million | $17 |
+| Coordination between the pieces | 23 million | 1.1 million | 0.10 million | $15 |
+| **Total** | **159 million** | **8.2 million** | **1.0 million** | **$115** |
+
+These are the counts that Claude Code recorded for each conversation, all on Claude Opus 5.6. They were read on the morning of 31 December, while three of the conversations were still going. Coordination covers the five conversations we could find, so its true figure may be higher.
+
+**Where it goes:** at list prices, more than half (57%) is newly loaded text, just over a quarter is re-reading and about a sixth is writing. Model runs use almost no tokens while they compute. Fitting 620 catchments takes about 15 minutes of computer time, and Claude only starts it and reads the scores.
+
+Two examples from the modelling conversation show the difference:
+
+| What happened | At list price |
+| --- | --- |
+| A 39-minute stretch that did most of the comparison of HBV and TOPMODEL | About $2.70 |
+| Replying to one short notice after a break of more than two and a half hours | About $2.50 |
+
+The second cost nearly as much as the first because the cache lasts about an hour. After that, the whole conversation is loaded again.
+
+## Rough sizes of future work
+
+These are judgements, scaled from the table above. They could easily be wrong by a factor of two, and the last row by more. Nothing here is planned or under way. "All tokens" adds the three kinds together, and most of them are re-reading.
+
+| Piece of work | All tokens | At list price | Based on |
+| --- | --- | --- | --- |
+| Update the live rain correction each month | 3 to 6 million | $2 to $4 | A small change to the live run |
+| Run the GR models in [airGR](https://hydrogr.github.io/airGR/) on the same catchments and years, and score them | 7 to 18 million | $5 to $12 | Up to a third of all the modelling so far, since the data and scoring exist |
+| Blend weather radar into the live rain | 7 to 15 million | $5 to $10 | Under half of the live-run work |
+| Set TOPMODEL or GR parameters for ungauged rivers | 7 to 15 million | $5 to $10 | The method exists for HBV |
+| Hourly models at the gauges | 35 to 75 million | $25 to $50 | About the size of all the modelling so far |
+| Hourly model on a 1 km grid for the whole country | 110 to 300 million | $75 to $200 | One to two times the whole project so far |
+
+The last two would also raise the AWS cost, which has not been worked out.
+
+### How this fits a Claude plan
+
+[Pro and Max plans have a five-hour limit and a weekly limit](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-or-max-plan), shared between Claude and Claude Code. We found no published token figure for either, so we can't say what share of a week each piece would use.
+
+It can be measured. Note the weekly percentage in [Settings, Usage](https://claude.ai/settings/usage) before and after one small piece of work, then scale it by the dollar column. If usage credits are switched on there, work past the limit is charged, so set a monthly spending limit first.
+
+## Ways to use fewer tokens
+
+The biggest savings come from loading less, not from writing less. Most of these follow [Anthropic's advice](https://code.claude.com/docs/en/costs).
+
+1. **Start a new conversation for each new piece of work.** Long ones carry everything before them into every step. The documentation and memory in this project are there so that a new one can start quickly.
+2. **Do one piece at a time, and finish it in one sitting.** Several at once also have to message each other, and each message wakes a whole conversation. Coordination was 13% of the total.
+3. **Send comments together** rather than one by one over a day. Each return after an hour reloads the conversation.
+4. **Agree the plan first for large work.** Changing direction halfway is the most expensive kind of token.
+5. **Use a smaller model for routine work,** such as text edits and small website changes. Claude Sonnet 5.6 is half the list price of Opus 5.6. Keep Opus for the modelling.
+6. **Avoid frequent automatic checks.** Every check reads the whole conversation again. GitHub and AWS can run scheduled checks without Claude, as the daily live check already does.
+7. **Run long calculations as scripts,** and have Claude read only the summary.
