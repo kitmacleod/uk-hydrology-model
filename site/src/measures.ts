@@ -14,6 +14,8 @@ export interface Measure {
   /** Class limits, low to high. There is one more class than there are limits. */
   breaks: number[];
   explain: string;
+  /** What the lowest and highest classes mean, where endsOf would not say it well. */
+  ends?: [string, string];
 }
 
 export const GROUPS = ["Overall", "Timing", "Variability", "Volume", "High flows", "Low flows"] as const;
@@ -31,9 +33,9 @@ export const MEASURES: Measure[] = [
     explain: "The timing part of KGE: correlation of observed and simulated daily flow. 1 is a perfect match." },
   { id: "peak_timing", name: "Yearly peak timing", short: "Peak timing", group: "Timing", unit: "days", best: 0, kind: "score", breaks: [0.25, 0.5, 1, 2, 3],
     explain: "Average days, early or late, between the observed peak of each water year and the largest simulated flow within a week of it." },
-  { id: "kge_alpha", name: "Variability ratio", short: "Variability", group: "Variability", unit: "number", best: 1, kind: "error", breaks: [0.7, 0.8, 0.9, 1.1, 1.2, 1.3],
+  { id: "kge_alpha", name: "Variability ratio", short: "Variability", group: "Variability", unit: "number", best: 1, kind: "error", breaks: [0.7, 0.8, 0.9, 1.1, 1.2, 1.3], ends: ["Varies too little", "Varies too much"],
     explain: "The variability part of KGE: standard deviation of simulated flow over observed. Below 1, the simulated river varies too little." },
-  { id: "fdc_mid", name: "Flashiness error", short: "Flashiness", group: "Variability", unit: "percent", best: 0, kind: "error", breaks: [-30, -20, -10, 10, 20, 30],
+  { id: "fdc_mid", name: "Flashiness error", short: "Flashiness", group: "Variability", unit: "percent", best: 0, kind: "error", breaks: [-30, -20, -10, 10, 20, 30], ends: ["Too gentle", "Too flashy"],
     explain: "Error in the slope of the flow duration curve between flows exceeded 20% and 70% of the time. Below 0, the simulated river responds too gently." },
   { id: "pbias", name: "Total flow error", short: "Total flow", group: "Volume", unit: "percent", best: 0, kind: "error", breaks: [-20, -10, -5, 5, 10, 20],
     explain: "The volume part of KGE, as a percentage: simulated minus observed total flow, over observed." },
@@ -53,7 +55,7 @@ export const MEASURES: Measure[] = [
 
 /** Not a score: the last day of the live run, against each river's average. Coloured like an error, around 1. */
 export const LATEST: Measure = {
-  id: "latest", name: "Latest flow", short: "Latest", group: "Live", unit: "times", best: 1, kind: "error", breaks: [0.25, 0.5, 0.8, 1.25, 2, 4],
+  id: "latest", name: "Latest flow", short: "Latest", group: "Live", unit: "times", best: 1, kind: "error", breaks: [0.25, 0.5, 0.8, 1.25, 2, 4], ends: ["Below average", "Above average"],
   explain: "Simulated flow on the latest day, as a multiple of the catchment's average simulated flow in 1998 to 2008.",
 };
 
@@ -93,8 +95,20 @@ export function format(v: number | null | undefined, m: Measure): string {
   return minus(plus + (zero ? text.replace("-", "") : text)) + UNITS[m.unit];
 }
 
+/** What the two ends of the colour scale mean, low values first. */
+export function endsOf(m: Measure): [string, string] {
+  if (m.ends) return m.ends;
+  if (m.kind === "error") return ["Too low", "Too high"];
+  return m.best === 0 ? ["Better", "Worse"] : ["Worse", "Better"];
+}
+
+/** A class limit, as short as it can be written. Days carry no unit. */
+export function limit(v: number, m: Measure): string {
+  return minus(`${signed(m) && v > 0 ? "+" : ""}${v}`) + (m.unit === "days" ? "" : UNITS[m.unit]);
+}
+
 export function className(i: number, m: Measure): string {
-  const f = (v: number) => minus(`${signed(m) && v > 0 ? "+" : ""}${v}`) + (m.unit === "days" ? "" : UNITS[m.unit]);
+  const f = (v: number) => limit(v, m);
   const tail = m.unit === "days" ? UNITS.days : "";
   if (i === 0) return `Below ${f(m.breaks[0])}${tail}`;
   if (i === m.breaks.length) return `${f(m.breaks[i - 1])}${tail} or more`;

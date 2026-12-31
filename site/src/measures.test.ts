@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { decode } from "./data";
-import { MEASURES, badness, betterThan, className, classOf, durationCurve, format, median } from "./measures";
+import { MEASURES, badness, betterThan, className, classOf, durationCurve, endsOf, format, limit, median } from "./measures";
 
 const get = (id: string) => MEASURES.find((m) => m.id === id)!;
 const nse = get("nse"), peak = get("peak_error");
@@ -15,6 +15,14 @@ test("class names cover every class", () => {
   expect(className(0, nse)).toBe("Below 0.5");
   expect(className(3, peak)).toBe("−10% to +10%");
   expect(className(6, peak)).toBe("+40% or more");
+});
+
+test("the colour scale says what its ends mean", () => {
+  expect(endsOf(nse)).toEqual(["Worse", "Better"]);
+  expect(endsOf(get("peak_timing"))).toEqual(["Better", "Worse"]);
+  expect(endsOf(peak)).toEqual(["Too low", "Too high"]);
+  expect(limit(10, peak)).toBe("+10%");
+  expect(limit(0.25, get("peak_timing"))).toBe("0.25");
 });
 
 test("numbers carry a sign only when they are errors", () => {
