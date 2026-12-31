@@ -6,7 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    - cron: "20 11 * * *" # after the daily run on AWS, to show its flows
+    # After the daily run on AWS (10:30 UTC), to show its flows. GitHub can start scheduled runs late
+    # or drop them, so there are three tries, away from the busy top of the hour.
+    - cron: "47 10 * * *"
+    - cron: "37 12 * * *"
+    - cron: "17 15 * * *"
 
 permissions:
   contents: read
