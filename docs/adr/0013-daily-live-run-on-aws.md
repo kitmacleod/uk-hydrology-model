@@ -24,7 +24,7 @@ Kit wants a live proof of concept on AWS, at the lowest cost (0004). HBV runs da
 - **Radar rain:** averaging it with UKV scored better in 2026, but needs four times as many rain files. It is the first improvement to make once this runs.
 - **HadUK-Grid grids for the gap:** they would give a factor per catchment, but need a CEDA login that lasts three days. District totals are open and updated monthly.
 - **JAX on Lambda:** its library alone is 294 MB, over the 250 MB limit for a zip package. The same equations run on numpy instead. A container would also work, but adds an image store to pay for and look after.
-- **Saving model state each day:** less computing, but one bad day would carry forward.
+- **Saving model state each day:** less computing, but one bad day would carry forward. See 0017 for the costs, and a safer design for slower models.
 - **Running on GitHub's machines:** free, but not on AWS, where the project is to be hosted (0003).
 
 ## Consequences

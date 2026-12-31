@@ -23,7 +23,7 @@ MOGREPS-UK is the only live input that needs archiving now, because its public c
 | Level it settles at, after about two months | about 97 GB | about $2.50 |
 | All 24 runs, kept forever, for comparison | about 2.3 TB after a year | about $55 and rising |
 
-These use about $0.024 per GB-month for storage. That is an approximate London rate and has not been checked on the AWS price list. The Lambda, scheduling, alarm and email use should fall within always-free allowances. Costs are drawn from credit while on the free plan.
+These use about $0.024 per GB-month for storage. That matches the AWS price list for London in December 2026. The Lambda, scheduling, alarm and email use should fall within always-free allowances. Costs are drawn from credit while on the free plan.
 
 ## Consequences
 - Lagged ensembles get 3 members per archived run, so testing six-run, 18-member lagging must use runs up to 30 hours old. The live system can still read all 24 runs directly from the public bucket.
