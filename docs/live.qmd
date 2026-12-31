@@ -58,12 +58,12 @@ These scores are provisional. So are the live flow values and the latest rain to
 
 ## A run that repairs itself
 
-Each day the job runs HBV again over the whole period since 1 October 2026, rather than carrying on from the day before. A failed day is put right by the next run, and running twice gives the same answer. An email alarm is set for a run that fails, falls behind or doesn't happen.
+Each day the job runs HBV again over the whole period since 1 October 2026, rather than carrying on from the day before. A failed day is put right by the next run, and running twice gives the same answer. The weather is not read again: each day's is downloaded once and kept. Repeating HBV for 620 rivers over three months takes about a hundredth of a second †, so saving its state would save nothing worth having. A design for slower models is in [decision record 0017](adr/0017-what-the-daily-run-keeps.md). An email alarm is set for a run that fails, falls behind or doesn't happen.
 
 ## Keeping the cost down
 
-The first plan had a computer always on, at about $340 a month. For a proof of concept that was far too much. Short jobs that only cost money while they run, and keeping four forecasts a day instead of 24, bring the archive to an estimated $2.50 a month. The bill has not been checked against that yet.
+The first plan had a computer always on, at about $340 a month. For a proof of concept that was far too much. Short jobs that only cost money while they run, and keeping four forecasts a day instead of 24, bring the archive to an estimated $2.50 a month. The daily run itself should cost nothing within the free allowance, or about 3 cents a month without it. The bill has not been checked against either yet.
 
 One limit shaped the code. JAX, the library we use for fitting, is 294 MB, and AWS Lambda accepts 250 MB. The daily run needs none of its features, so the same equations now also run on NumPy.
 
-Details: [result note](results/live-inputs.md), decision records [0003](adr/0003-host-on-aws-london.md), [0004](adr/0004-lowest-cost-proof-of-concept.md) and [0013](adr/0013-daily-live-run-on-aws.md).
+Details: [result note](results/live-inputs.md), decision records [0003](adr/0003-host-on-aws-london.md), [0004](adr/0004-lowest-cost-proof-of-concept.md), [0013](adr/0013-daily-live-run-on-aws.md) and [0017](adr/0017-what-the-daily-run-keeps.md).

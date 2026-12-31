@@ -46,7 +46,7 @@ One line for each thing tried, including what was dropped or never finished. NSE
 | The same rain, scaled to measured totals in nine districts | NSE 0.70, but flows still 19% too high with factors from the year before † | **Kept**, with factors from the latest 12 months |
 | Those latest factors in the first live run | Flows 15% too low from October to December, because the excess of rain was smaller then † | Monthly updates **on hold** |
 | Averaging forecast rain with weather radar | Best scores in a simplified run † | **Not used yet**: four times as many rain files |
-| Saving the model's stores each day and carrying on from them | One bad day would carry forward | **Not used**: each run starts again from fixed stores |
+| Saving the model's stores each day and carrying on from them | One bad day would carry forward, and repeating 90 days of HBV takes only 0.01 s † | **Not used**: each run starts again from fixed stores. [A design for slower models](adr/0017-what-the-daily-run-keeps.md) is ready |
 | ERA5-Land weather | Refused until its licence is accepted | **Not used** |
 | Live river gauges for England | Matches 375 of the 620 modelled catchments | **Kept** |
 | Live river gauges for Scotland | SEPA doesn't publish the gauge numbers CAMELS-GB uses, so gauges were matched by location and a past year's flows | **Kept** |
