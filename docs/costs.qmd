@@ -69,7 +69,7 @@ These are judgements, scaled from the table above. They could easily be wrong by
 | Blend weather radar into the live rain | 7 to 15 million | $5 to $10 | Under half of the live-run work |
 | Set TOPMODEL or GR parameters for ungauged rivers | 7 to 15 million | $5 to $10 | The method exists for HBV |
 | Hourly models at the gauges | 35 to 75 million | $25 to $50 | About the size of all the modelling so far |
-| Hourly model on a 1 km grid for the whole country | 110 to 300 million | $75 to $200 | One to two times the whole project so far |
+| Hourly model on a 1 km grid for the whole country | 110 to 300 million | $75 to $200 | About the size of the whole project so far |
 
 The last two would also raise the AWS cost, which has not been worked out.
 
@@ -86,7 +86,7 @@ The biggest savings come from loading less, not from writing less. Most of these
 1. **Start a new conversation for each new piece of work.** Long ones carry everything before them into every step. The documentation and memory in this project are there so that a new one can start quickly.
 2. **Do one piece at a time, and finish it in one sitting.** Several at once also have to message each other, and each message wakes a whole conversation. Coordination was 13% of the total.
 3. **Send comments together** rather than one by one over a day. Each return after an hour reloads the conversation.
-4. **Agree the plan first for large work.** Changing direction halfway is the most expensive kind of token.
+4. **Agree the plan first for large work.** Changing direction halfway means paying for the work twice.
 5. **Use a smaller model for routine work,** such as text edits and small website changes. Claude Sonnet 5.6 is half the list price of Opus 5.6. Keep Opus for the modelling.
 6. **Avoid frequent automatic checks.** Every check reads the whole conversation again. GitHub and AWS can run scheduled checks without Claude, as the daily live check already does.
 7. **Run long calculations as scripts,** and have Claude read only the summary.
