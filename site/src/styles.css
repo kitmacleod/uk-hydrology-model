@@ -67,7 +67,10 @@ small { color: var(--soft); font-size: 0.85em; }
 .failed { position: absolute; inset: auto 1.25rem 2rem; color: #fff; }
 .failed a { color: #fff; }
 
+select:disabled { opacity: 0.55; }
 #panel { padding: 1.75rem; }
+#panel { container-type: inline-size; }
+@container (max-width: 470px) { .rank { display: none; } }
 #panel:focus { outline: none; }
 .back { display: inline-block; padding: 0.3rem 0; margin-bottom: 0.5rem; }
 .classes { margin: 0.6rem 0 0.4rem; }
@@ -96,7 +99,7 @@ small { color: var(--soft); font-size: 0.85em; }
 .key.sim { background: var(--sim); }
 .key.rain { background: var(--rain); width: 8px; height: 12px; }
 .chart { min-height: 220px; touch-action: pan-y; }
-#hydrograph { min-height: 334px; }
+#hydrograph, #recent-chart { min-height: 334px; }
 .busy { opacity: 0.4; background: var(--wash); }
 
 .keep { white-space: nowrap; }
@@ -114,16 +117,20 @@ th:first-child { padding-left: 0; }
 .one td, .one th { vertical-align: middle; }
 .card .group th { padding-top: 0.9rem; font-weight: 700; border-bottom-color: var(--soft); }
 .card .link { text-align: left; padding: 0.15rem 0; }
+.card .on { font-weight: 700; }
+.card thead .on .link { font-weight: 700; color: var(--ink); text-decoration: none; }
 .card .chosen { background: var(--wash); }
 .card .chosen .link { font-weight: 700; }
-.card .rank { width: 34%; }
+.card .rank { width: 32%; }
 .rank small { display: block; white-space: nowrap; }
 .strip { position: relative; display: block; height: 14px; margin: 0.3rem 6px 0; background: linear-gradient(var(--rule), var(--rule)) center / 100% 2px no-repeat; }
 .strip i { position: absolute; }
 .strip .half { top: 3px; height: 8px; background: light-dark(#b9c7c8, #4a6067); }
 .strip .mid { top: 1px; width: 2px; height: 12px; margin-left: -1px; background: var(--ink); }
 .strip .dot { top: 1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--sim); box-shadow: 0 0 0 2px var(--paper); }
+.warn { background: var(--wash); border-left: 4px solid var(--sim); padding: 0.6rem 0.9rem; }
 details { margin-top: 2rem; }
+details h3 { font-size: 1rem; margin: 1rem 0 0; }
 summary { cursor: pointer; font-weight: 700; font-size: 1.15rem; padding: 0.5rem 0; }
 .range { position: relative; display: block; width: 90px; height: 2px; background: light-dark(#a9b8ba, #51676c); }
 .range i { position: absolute; top: -4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--sim); }
@@ -168,7 +175,6 @@ footer p { margin: 0 0 0.3rem; }
   #panel { padding: 1.25rem 1rem; }
   h1 { font-size: 1.6rem; }
   .page { padding: 1.25rem 1rem 2rem; }
-  .card .wide { display: none; }
 }
 @media (max-width: 480px) {
   header { flex-wrap: wrap; gap: 0; padding-top: 0.6rem; }

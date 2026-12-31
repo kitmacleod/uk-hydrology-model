@@ -131,13 +131,15 @@ CAMELS-GB gives two baseflow indices, made with different methods. The website s
 
 ## Abstractions, discharges and transfers
 
-The model does not represent water that people take out, put back, store or move between rivers. Calibration can hide those effects inside the parameters. CAMELS-GB marks catchments in the UK Benchmark Network, where flow is close to natural, so the website reports them separately. The other catchments are not all heavily affected.
+The models do not represent water that people take out, put back, store or move between rivers. Calibration can hide those effects inside the parameters. CAMELS-GB marks catchments in the UK Benchmark Network, where flow is close to natural, so the website can show them separately. The other catchments are not all heavily affected.
 
 ## The daily live run
 
 This has run on AWS since 30 December 2026. Once a day it reads the past day's rain and temperature from the Met Office's UKV forecasts and runs HBV for the calibrated catchments. UKV gives more rain than gauges measure, so its rain is scaled to the Met Office's measured district totals. Evaporation is estimated from temperature. Flows are compared with live gauges in England and Scotland, whose values are provisional.
 
 Live flows are less accurate than the scores above: see [the 2026 check](results/live-inputs.md). The design is in [decision record 0013](adr/0013-daily-live-run-on-aws.md).
+
+The website copies the last 90 days once a day, at about 11:20 UTC, and shows them as they are. "Latest flow" on the map is the last day's simulated flow, divided by the catchment's average HBV flow in 1998 to 2008. The comparison with gauges uses only days that have a reading, and catchments with at least 30 of them.
 
 ## Known weaknesses
 
@@ -153,6 +155,6 @@ The code is under the [MIT licence](https://github.com/kitmacleod/uk-hydrology-m
 
 Contains data supplied by UK Centre for Ecology & Hydrology, British Geological Survey, Environment Agency, Natural Resources Wales and Scottish Environmental Protection Agency. Used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains Natural Resources Wales information © Natural Resources Wales and database right. © UK Centre for Ecology & Hydrology. © University of Bristol. Contains OS data © Crown copyright and database right 2026. Contains Environment Agency information © Environment Agency. Derived from UK bedrock hydrogeological mapping and UK superficial productivity mapping, BGS © UKRI. Contains British Geological Survey materials © UKRI.
 
-The live run and its checks use Met Office UKV forecasts from the [Met Office's open data on AWS](https://registry.opendata.aws/met-office-uk-deterministic/), © British Crown copyright, the Met Office, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We averaged them over catchments and scaled the rain, and the values derived from them in `src/ukhydro/live_setup.npz` are shared under the same licence. They also use the Met Office's monthly district rainfall totals, and live river flows from the Environment Agency and the Scottish Environment Protection Agency (SEPA).
+The live run and its checks use Met Office UKV forecasts from the [Met Office's open data on AWS](https://registry.opendata.aws/met-office-uk-deterministic/), © British Crown copyright, the Met Office, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We averaged them over catchments and scaled the rain, and the values derived from them in `src/ukhydro/live_setup.npz` are shared under the same licence. So are the live rain and simulated flows on the website. They also use the Met Office's monthly district rainfall totals, and live river flows from the Environment Agency and the Scottish Environment Protection Agency (SEPA).
 
 Coxon, G. and others (2025). Catchment boundaries, daily and sub-daily hydrometeorological time series, groundwater level time series and attributes for 671 catchments in Great Britain (CAMELS-GB v2). NERC EDS Environmental Information Data Centre. [doi.org/10.5285/9a46d428-958f-4ac1-86eb-94eee70c0955](https://doi.org/10.5285/9a46d428-958f-4ac1-86eb-94eee70c0955)

@@ -5,7 +5,7 @@ It starts with the 671 gauged catchments in CAMELS-GB v2 and extends to every ri
 
 **See it:** [map and scores](https://kitmacleod.github.io/uk-hydrology-model/) and [documentation](https://kitmacleod.github.io/uk-hydrology-model/docs/).
 
-**Status:** two models (HBV and TOPMODEL) running on past data. Results: [HBV per catchment](docs/results/hbv-local.md), [TOPMODEL and the average of both](docs/results/topmodel-local.md), [HBV learned from attributes](docs/results/hbv-regional.md). HBV also runs once a day on live weather, but those flows are not on the website yet.
+**Status:** two models (HBV and TOPMODEL) running on past data. Results: [HBV per catchment](docs/results/hbv-local.md), [TOPMODEL and the average of both](docs/results/topmodel-local.md), [HBV learned from attributes](docs/results/hbv-regional.md). HBV also runs once a day on live weather, and the website shows its latest flows.
 
 - [What we tried and learned](docs/tried.qmd): readable as a website, see below
 - [Methods](docs/methods.md): how the model works and how well it does, kept in step with the code

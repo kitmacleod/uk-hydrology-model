@@ -1,12 +1,12 @@
-import type { Catchment, Period } from "./data";
+import type { Catchment, Model, Period } from "./data";
 
 export interface Measure {
   id: string;
   name: string;
   short: string;
-  group: Group;
-  /** How to write the value: a plain number, a percentage, or days. */
-  unit: "number" | "percent" | "days";
+  group: Group | "Live";
+  /** How to write the value: a plain number, a percentage, days, or a multiple. */
+  unit: "number" | "percent" | "days" | "times";
   /** The value of a perfect simulation. */
   best: number;
   /** "score" can only fall short of the best value; "error" can miss it either way. */
@@ -51,6 +51,14 @@ export const MEASURES: Measure[] = [
     explain: "Simulated minus observed baseflow index, the share of flow that comes from slow, stored water." },
 ];
 
+/** Not a score: the last day of the live run, against each river's average. Coloured like an error, around 1. */
+export const LATEST: Measure = {
+  id: "latest", name: "Latest flow", short: "Latest", group: "Live", unit: "times", best: 1, kind: "error", breaks: [0.25, 0.5, 0.8, 1.25, 2, 4],
+  explain: "Simulated flow on the latest day, as a multiple of the catchment's average simulated flow in 1998 to 2008.",
+};
+
+export const MODEL_NAMES: Record<Model, string> = { hbv: "HBV", topmodel: "TOPMODEL", mean: "Average of both" };
+
 export const PERIOD_NAMES: Record<Period, string> = {
   test: "Test 1998–2008", validation: "Validation 1975–1980", train: "Training 1988–1997",
 };
@@ -63,13 +71,15 @@ export function setColumns(names: string[]): void {
   columns = names;
 }
 
-export function valueOf(c: Catchment, m: Measure, p: Period): number | null {
-  return c.scores?.[p][columns.indexOf(m.id)] ?? null;
+export function valueOf(c: Catchment, m: Measure, model: Model, p: Period): number | null {
+  return c.scores?.[model][p][columns.indexOf(m.id)] ?? null;
 }
 
 export function classOf(v: number, breaks: number[]): number {
   return breaks.filter((b) => v >= b).length;
 }
+
+const UNITS: Record<Measure["unit"], string> = { number: "", percent: "%", days: " days", times: "×" };
 
 const minus = (s: string) => s.replace("-", "−");
 
@@ -77,15 +87,15 @@ const signed = (m: Measure) => m.kind === "error" && m.best === 0;
 
 export function format(v: number | null | undefined, m: Measure): string {
   if (v == null) return "–";
-  const text = m.unit === "percent" ? v.toFixed(0) : m.unit === "days" ? v.toFixed(1) : v.toFixed(2);
+  const text = m.unit === "percent" ? v.toFixed(0) : m.unit === "days" ? v.toFixed(1) : m.unit === "times" ? v.toFixed(v < 10 ? 1 : 0) : v.toFixed(2);
   const zero = Number(text) === 0;
   const plus = signed(m) && v > 0 && !zero ? "+" : "";
-  return minus(plus + (zero ? text.replace("-", "") : text)) + (m.unit === "percent" ? "%" : m.unit === "days" ? " days" : "");
+  return minus(plus + (zero ? text.replace("-", "") : text)) + UNITS[m.unit];
 }
 
 export function className(i: number, m: Measure): string {
-  const f = (v: number) => minus(`${signed(m) && v > 0 ? "+" : ""}${v}`) + (m.unit === "percent" ? "%" : "");
-  const tail = m.unit === "days" ? " days" : "";
+  const f = (v: number) => minus(`${signed(m) && v > 0 ? "+" : ""}${v}`) + (m.unit === "days" ? "" : UNITS[m.unit]);
+  const tail = m.unit === "days" ? UNITS.days : "";
   if (i === 0) return `Below ${f(m.breaks[0])}${tail}`;
   if (i === m.breaks.length) return `${f(m.breaks[i - 1])}${tail} or more`;
   return `${f(m.breaks[i - 1])} to ${f(m.breaks[i])}${tail}`;

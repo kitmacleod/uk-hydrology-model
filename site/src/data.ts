@@ -1,6 +1,11 @@
 export const PERIODS = ["test", "validation", "train"] as const;
 export type Period = (typeof PERIODS)[number];
 
+/** What the scores and simulated flows can come from. */
+export const MODELS = ["hbv", "topmodel", "mean"] as const;
+export type Model = (typeof MODELS)[number];
+export type Member = Exclude<Model, "mean">;
+
 export interface Catchment {
   id: string;
   name: string;
@@ -16,9 +21,11 @@ export interface Catchment {
   natural: boolean;
   /** The rest is absent where the model was not fitted. */
   shard?: number;
-  scores?: Record<Period, (number | null)[]>;
-  params?: Record<string, number>;
-  at_limit?: string[];
+  scores?: Record<Model, Record<Period, (number | null)[]>>;
+  params?: Record<Member, Record<string, number>>;
+  at_limit?: Record<Member, string[]>;
+  /** Mean simulated flow of HBV, 1998 to 2008, in mm/day. */
+  usual?: number;
 }
 
 export interface Meta {
@@ -26,13 +33,14 @@ export interface Meta {
   version: string;
   start: string;
   days: number;
-  series: string[];
+  /** The series in each folder of flow files, in order. */
+  series: Record<string, string[]>;
   lowest: number;
   ratio: number;
   missing: number;
   scores: string[];
   periods: Record<Period, [string, string]>;
-  ranges: Record<string, [number, number]>;
+  ranges: Record<Member, Record<string, [number, number]>>;
   catchments: Catchment[];
 }
 
@@ -56,33 +64,35 @@ export function decode(codes: Uint16Array, m: Pick<Meta, "lowest" | "ratio" | "m
     c === m.missing ? null : c === 0 ? 0 : m.lowest * Math.exp((c - 1) * m.ratio));
 }
 
-const shards = new Map<number, Promise<Record<string, string>>>();
+const files = new Map<string, Promise<Record<string, string>>>();
 
-function loadShard(n: number): Promise<Record<string, string>> {
-  let p = shards.get(n);
+function loadFile(path: string): Promise<Record<string, string>> {
+  let p = files.get(path);
   if (!p) {
-    p = fetch(`./data/flows/${n}.json`).then((r) => {
-      if (!r.ok) throw new Error(`flows ${n}: ${r.status}`);
+    p = fetch(`./data/${path}.json`).then((r) => {
+      if (!r.ok) throw new Error(`${path}: ${r.status}`);
       return r.json();
     });
-    p.catch(() => shards.delete(n)); // so that a retry can work
-    shards.set(n, p);
+    p.catch(() => files.delete(path)); // so that a retry can work
+    files.set(path, p);
   }
   return p;
 }
 
-export async function loadFlows(m: Meta, c: Catchment): Promise<Flows> {
-  const bytes = Uint8Array.from(atob((await loadShard(c.shard!))[c.id]), (s) => s.charCodeAt(0));
+async function loadSeries(m: Meta, c: Catchment, folder: string): Promise<Record<string, (number | null)[]>> {
+  const bytes = Uint8Array.from(atob((await loadFile(`${folder}/${c.shard}`))[c.id]), (s) => s.charCodeAt(0));
   const all = new Uint16Array(bytes.buffer);
-  const get = (name: string) => {
-    const at = m.series.indexOf(name) * m.days;
-    return decode(all.subarray(at, at + m.days), m);
-  };
+  return Object.fromEntries(m.series[folder].map((name, i) => [name, decode(all.subarray(i * m.days, (i + 1) * m.days), m)]));
+}
+
+export async function loadFlows(m: Meta, c: Catchment, model: Model): Promise<Flows> {
+  const [{ observed, rain, hbv }, { topmodel }] = await Promise.all([
+    loadSeries(m, c, "flows"),
+    model === "hbv" ? { topmodel: [] } : loadSeries(m, c, "flows-topmodel")]);
   const t0 = Date.parse(m.start) / 1000;
   return {
     days: Array.from({ length: m.days }, (_, i) => t0 + i * 86400),
-    observed: get("observed"),
-    simulated: get("simulated"),
-    rain: get("rain"),
+    observed, rain,
+    simulated: model === "hbv" ? hbv : model === "topmodel" ? topmodel : hbv.map((v, i) => (v! + topmodel[i]!) / 2),
   };
 }

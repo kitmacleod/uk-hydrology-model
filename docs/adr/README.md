@@ -26,5 +26,6 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0013](0013-daily-live-run-on-aws.md) | Daily live run on AWS | Proposed |
 | [0014](0014-documentation-and-versions.md) | Documentation in the repository, partly generated, with semantic versions | Proposed |
 | [0015](0015-scorecard.md) | Judge models by a scorecard | Proposed |
+| [0016](0016-several-models-and-live-flows-on-the-site.md) | Several models and live flows on the website | Proposed |
 
 <!-- end -->

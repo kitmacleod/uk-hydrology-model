@@ -5,12 +5,39 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "20 11 * * *" # after the daily run on AWS, to show its flows
 
 permissions:
   contents: read
 
 jobs:
+  # Copies the latest flows from the private bucket. The AWS role trusts the main branch alone, and
+  # only jobs without an `environment`. Kept apart so that no other code runs with AWS access.
+  live:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    env:
+      BUCKET: uk-hydrology-databucket-2xbx8bexvkxs
+    steps:
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::390721918563:role/uk-hydrology-GitHubRole-diGaEUpczl2r
+          aws-region: eu-west-2
+      - run: aws s3 cp --only-show-errors "s3://$BUCKET/live/latest.json" live.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live
+          path: live.json
+          retention-days: 1
+
   build:
+    needs: live
+    # Pull requests build without live flows. If the copy failed, the last published site stays up.
+    if: ${{ !cancelled() && needs.live.result != 'failure' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,6 +53,11 @@ jobs:
         working-directory: site
       - run: npm run build
         working-directory: site
+      - uses: actions/download-artifact@v4
+        if: needs.live.result == 'success'
+        with:
+          name: live
+          path: _site/data
 
       # The documentation goes into _site/docs, after the map, which empties _site first.
       - uses: astral-sh/setup-uv@v6
@@ -43,10 +75,10 @@ jobs:
         with:
           path: _site
 
-  # Skipped until GitHub Pages is switched on for this repository.
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.has_pages
+    # Because `live` is skipped on pull requests, the result of `build` has to be asked for.
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
