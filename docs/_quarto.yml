@@ -10,6 +10,7 @@ project:
     - ungauged.qmd
     - live.qmd
     - working.qmd
+    - costs.qmd
     - changelog.qmd
     - methods.md
     - results/*.md
@@ -41,6 +42,7 @@ website:
           - ungauged.qmd
           - live.qmd
           - working.qmd
+          - costs.qmd
       - section: "Reference"
         contents:
           - methods.md

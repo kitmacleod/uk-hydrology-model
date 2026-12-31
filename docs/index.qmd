@@ -28,6 +28,7 @@ This project is building a near-real-time model of river flow in the UK from ope
 | [Everything we tried](tried.qmd) | One table: what was tried, what happened, kept or dropped |
 | [Gauged rivers](gauged.qmd), [ungauged rivers](ungauged.qmd), [going live](live.qmd) | The story behind each part, with figures |
 | [How the work was done](working.qmd) | Who did what, the safeguards, and mistakes in our own process |
+| [What it costs](costs.qmd) | AWS and Claude usage so far, rough sizes of future work, and ways to spend less |
 | [Methods](methods.md) | How the model works now |
 | [Decision records](adr/README.md) | Why each choice was made, and what else was considered |
 | [Map and scores](../index.html) | Flows and scores for each river |
