@@ -45,15 +45,14 @@ function drawMap(): void {
   drawLegend();
 }
 
-/** The colour scale beside the map: the panel has one too, but on a phone it is far below the map. */
+/** The colour scale under the map: the panel has one too, but it can be out of sight. */
 function drawLegend(): void {
   const steps = ramp(measure), [low, high] = endsOf(measure);
-  const legend = $("#legend");
-  legend.classList.toggle("open", selected != null);
-  render(legend, html`<b>${measure.name}${measure.unit === "days" ? ", days" : measure.unit === "percent" ? ", %" : ""}</b>
+  render($("#legend"), html`<b>${measure.name}${measure.unit === "days" ? ", days" : measure.unit === "percent" ? ", %" : ""}</b>
+    <span class="low">${low}</span>
     <div class="scale" aria-hidden="true">${steps.map((s, i) => html`<i style="background:${s}">${
       i < measure.breaks.length ? html`<span>${limit(measure.breaks[i], measure).replace("%", "")}</span>` : ""}</i>`)}</div>
-    <div class="ends"><span>${low}</span><span>${high}</span></div>
+    <span class="high">${high}</span>
     <span class="hide">Class limits: ${measure.breaks.map((b) => limit(b, measure)).join(", ")}.</span>`);
 }
 
