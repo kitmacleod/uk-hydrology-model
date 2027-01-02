@@ -139,7 +139,7 @@ This has run on AWS since 30 December 2026. Once a day it reads the past day's r
 
 Live flows are less accurate than the scores above: see [the 2026 check](results/live-inputs.md). The design is in [decision record 0013](adr/0013-daily-live-run-on-aws.md).
 
-The website copies the last 90 days once a day, at about 11:20 UTC, and shows them as they are. "Latest flow" on the map is the last day's simulated flow, divided by the catchment's average HBV flow in 1998 to 2008. The comparison with gauges uses only days that have a reading, and catchments with at least 30 of them.
+The website copies the last 90 days every day, some time after 10:45 UTC and sometimes not until the evening, and shows them as they are. "Latest flow" on the map is the last day's simulated flow, divided by the catchment's average HBV flow in 1998 to 2008. The comparison with gauges uses only days that have a reading, and catchments with at least 30 of them.
 
 ## Known weaknesses
 
