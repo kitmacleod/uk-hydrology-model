@@ -64,7 +64,7 @@ Modelling is paused, so none of these is being worked on.
 | TOPMODEL for ungauged rivers | Learning its parameters from catchment attributes, as was done for HBV |
 | Checking our TOPMODEL against someone else's | Not started |
 | LSTM (machine learning) | Parked: one training run was estimated at 73 hours without a graphics card |
-| The daily run on AWS | The first run worked. Still to see: that the schedule starts it each day, and what it costs |
+| What the daily run on AWS costs | The schedule works. The cost is [estimated](costs.qmd), but no bill has been seen |
 | Weather radar in the live rain | The most promising next improvement |
 | A rain factor for each catchment | Gridded rain for 2025, which needs a CEDA login |
 | Final test on 2009–2022 | Locked until each model is final |

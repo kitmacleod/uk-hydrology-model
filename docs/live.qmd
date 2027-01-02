@@ -2,7 +2,7 @@
 title: "Going live"
 ---
 
-HBV ran on AWS with live weather for the first time on 30 December 2026. That run caught up on three months in under four minutes, reached the day before and reported no problems. We don't yet know whether the daily schedule works or what it will cost. These are findings up to 30 December 2026. † marks numbers from runs whose output was not kept.
+HBV ran on AWS with live weather for the first time on 30 December 2026. That run caught up on three months in under four minutes, reached the day before and reported no problems. The first scheduled run worked the next morning. The cost is [an estimate](costs.qmd), because no bill has been seen yet. These are findings up to 30 December 2026. † marks numbers from runs whose output was not kept.
 
 ## The weather data we fitted to stops in 2019
 
